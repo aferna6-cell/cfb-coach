@@ -433,6 +433,22 @@ def catalog_for_call(db: Any, sit: Any) -> sc.SchemeCatalog:
     return sc.load_lions_cpu_cached()
 
 
+def offense_book_line(profile: str | None, commit: str | None = None) -> str:
+    """Startup banner (t502u): the offensive book this franchise will call from, resolved by the same
+    ``catalog_for_call`` / ``cooldown_spec`` logic the live calls use, plus the code commit. A stale checkout
+    (Bucs vs Panthers ran 3beb427, the shared 49-play book) is visible before the first snap."""
+    from types import SimpleNamespace
+
+    extras = {"league": profile} if profile else {}
+    cat = catalog_for_call(None, SimpleNamespace(extras=extras))
+    label = ("Lions/CPU custom book (civil_lions_cpu_book.json)" if cat.book_id == sc.LIONS_CPU_BOOK
+             else "shared civil book")
+    cd = pcd.cooldown_spec(None, None, extras, side="offense")
+    cool = f"{cd['window']}-snap play cooldown" if cd else "no play cooldown"
+    code = f" · code {commit[:7]}" if commit else ""
+    return f"OFFENSE BOOK: {label} — {len(cat.variants)} plays, {cool}{code}"
+
+
 def warm_up(db: Any) -> float:
     """Load the catalog, model and geometry before the first snap so the first live call meets the latency target.
     Read-only; returns the load time in ms (0 when no artifact is configured)."""

@@ -973,6 +973,11 @@ def cmd_play(args: argparse.Namespace) -> int:
               f"(logged as {oid}{label}, {league_ctx['opponent_type']}) — every game and snap is keyed by "
               "this team, never by a gamertag.")
         print(format_scout(league_ctx["_report"]))
+        if civil_on:
+            from cfb_coach.madden.model.call_outcome_log import git_revision
+            from cfb_coach.madden.scheme.coordinator import offense_book_line
+
+            print(offense_book_line(pid, git_revision()[0]))
     print(doctrine_line(profile_config(pid)["team"]))
     from cfb_coach.madden.playbook import NoActivePlaybook, active_books, load_pending
 
