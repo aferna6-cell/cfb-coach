@@ -19,12 +19,6 @@ import re
 import sys
 from pathlib import Path
 
-# Aidan t519u: only run the Notre Dame, Arizona State and Iowa State offenses; cut everything else
-# and cut the formations the coach could not call. The full transcription stays on the box.
-ALLOWED_SCHEMES = ("Notre Dame Offense", "Arizona State Offense", "Iowa State Offense V2")
-DROPPED_FORMATIONS = ("Power I Hulk", "Gun Doubles Offset Wk", "Gun Doubles Y Off Wk", "Gun Tight Open",
-                      "Maryland I Close")
-
 OUT = Path(__file__).resolve().parents[1] / "cfb_coach" / "data" / "cfb27_civil"
 
 _POS = r"(?:TE|HB|FB|QB|WR|RB|X|Y|Z|H|F|Slot|Solo|Outside|Inside|Middle|Left|Right|Strong|Weak|Bunch|Point|Top|Bottom|#\d)"
@@ -66,34 +60,8 @@ def field_zone(situations: list[str] | None) -> str:
     return "any"
 
 
-def _allowed(v: dict) -> bool:
-    return bool(set(v.get("source_schemes") or []) & set(ALLOWED_SCHEMES))
-
-
-def trim(d: dict) -> tuple[dict, list[dict]]:
-    """Keep only variants from ALLOWED_SCHEMES; Aidan's typed additions stay only inside a kept formation."""
-    kept_forms = {f["formation"] for f in d["formations"] if f["formation"] not in DROPPED_FORMATIONS
-                  and any(_allowed(v) for p in f["plays"] for v in p["variants"])}
-    dropped_typed = []
-    forms = []
-    for f in d["formations"]:
-        if f["formation"] not in kept_forms:
-            for p in f["plays"]:
-                for v in p["variants"]:
-                    if v.get("aidan_addition"):
-                        dropped_typed.append({"formation": f["formation"], "play": p["play"]})
-            continue
-        plays = []
-        for p in f["plays"]:
-            vs = [v for v in p["variants"] if _allowed(v) or v.get("aidan_addition")]
-            if vs:
-                plays.append({**p, "variants": vs, "variant_count": len(vs)})
-        forms.append({**f, "plays": plays, "play_count": len(plays)})
-    return {**d, "formations": forms}, dropped_typed
-
-
 def build_offense(src: Path) -> dict:
-    d, dropped_typed = trim(json.loads(src.read_text(encoding="utf-8")))
+    d = json.loads(src.read_text(encoding="utf-8"))
     formations = []
     n_var = n_call = n_flag = n_tips = 0
     flagged = []
@@ -156,7 +124,7 @@ def build_offense(src: Path) -> dict:
     return {
         "schema_version": "cfb27_civil_offense_book.v1",
         "book_id": "cfb27_aidan_custom_offense_v1",
-        "book_label": "Aidan CFB 27 custom offense (Notre Dame + Arizona State + Iowa State)",
+        "book_label": "Aidan CFB 27 custom offense (Civil.GG doc)",
         "game": "cfb27",
         "owner_instruction": "Offense calls ONLY from this book. Tips/reads shown verbatim as guide text; never invent reads.",
         "source": "Aidan's CFB 27 offense Google Doc (Civil.GG screenshots + his typed lines); text transcribed by OCR",
@@ -166,10 +134,6 @@ def build_offense(src: Path) -> dict:
                    "variants": n_var, "callable_variants": n_call,
                    "flagged_not_callable": n_flag, "variants_with_guide_tips": n_tips},
         "flagged_not_callable_variant_ids": ["cfb_" + x for x in flagged],
-        "allowed_schemes": list(ALLOWED_SCHEMES),
-        "dropped_formations": list(DROPPED_FORMATIONS),
-        "dropped_typed_additions": dropped_typed,
-        "trim_instruction": "Aidan t519u: only Notre Dame, Arizona State and Iowa State offenses; cut the rest",
         "formations": formations,
     }
 

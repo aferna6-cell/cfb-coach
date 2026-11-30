@@ -12,12 +12,10 @@ OFFENSE_FILE = DATA_DIR / "offense_book.json"
 DEFENSE_FILE = DATA_DIR / "defense_book.json"
 
 # Loader contract: counts of the committed books. A change here is a deliberate book change.
-# Trimmed per Aidan t519u to the Notre Dame, Arizona State and Iowa State V2 schemes.
-EXPECTED_FORMATIONS = 18
-EXPECTED_PLAYS = 48
-EXPECTED_VARIANTS = 64
-EXPECTED_CALLABLE = 64
-ALLOWED_SCHEMES = ("Notre Dame Offense", "Arizona State Offense", "Iowa State Offense V2")
+EXPECTED_FORMATIONS = 65
+EXPECTED_PLAYS = 185
+EXPECTED_VARIANTS = 259
+EXPECTED_CALLABLE = 240
 EXPECTED_DEFENSE_CALLS = 17
 EXPECTED_DEFENSE_FORMATIONS = ("4-2-5 3 High", "4-2-5 Even")
 PLAY_FAMILIES = ("pass", "run", "rpo")
@@ -155,8 +153,6 @@ def validate(books: Books) -> None:
             errs.append(f"{v.variant_id}: bad field_zone {v.field_zone}")
         if v.callable and not v.adjustments and not v.unadjusted_allowed:
             errs.append(f"{v.variant_id}: callable without setup")
-        if v.owner_source != "aidan_typed_in_doc" and not set(v.source_schemes) & set(ALLOWED_SCHEMES):
-            errs.append(f"{v.variant_id}: not from an allowed scheme {ALLOWED_SCHEMES}")
         if not v.callable and not v.excluded_reason:
             errs.append(f"{v.variant_id}: excluded without a reason")
     if len(books.defense) != EXPECTED_DEFENSE_CALLS:

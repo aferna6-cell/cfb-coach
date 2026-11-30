@@ -37,9 +37,9 @@ def books():
 # ------------------------------------------------------------------ loader contract
 
 def test_loader_contract_counts(books):
-    assert books.formation_count == bk.EXPECTED_FORMATIONS == 18
-    assert books.play_count == bk.EXPECTED_PLAYS == 48
-    assert len(books.variants) == bk.EXPECTED_VARIANTS == 64
+    assert books.formation_count == bk.EXPECTED_FORMATIONS == 65
+    assert books.play_count == bk.EXPECTED_PLAYS == 185
+    assert len(books.variants) == bk.EXPECTED_VARIANTS == 259
     assert len(books.callable_variants) == bk.EXPECTED_CALLABLE
     assert len(books.defense) == bk.EXPECTED_DEFENSE_CALLS
     assert all(not v.name_verified for v in books.variants)
@@ -48,26 +48,45 @@ def test_loader_contract_counts(books):
     assert any(c.play == "Cover 2 Match" for c in books.defense)
 
 
-def test_book_is_only_the_three_allowed_schemes(books):
-    allowed = {"Notre Dame Offense", "Arizona State Offense", "Iowa State Offense V2"}
-    for v in books.variants:
-        assert v.owner_source == "aidan_typed_in_doc" or set(v.source_schemes) & allowed, v.variant_id
-    forms = {v.formation for v in books.variants}
-    for gone in ("Power I Hulk", "Gun Doubles Offset Wk", "Gun Doubles Y Off Wk", "Gun Tight Open", "Maryland I Close",
-                 "Gun Trips X Nasty", "Pistol Deuce Close", "Gun Bunch Quads Offset"):
-        assert gone not in forms
+# Aidan t520u: the full 14-scheme book, including every typed addition. Do not retighten this.
+CIVIL_SCHEMES = {
+    "Arizona State Offense", "Cal Offense", "Colorado Offense", "FIU Offense",
+    "Fresno State's Perfect Dynasty Offense", "Iowa State Offense V2", "Missouri State Offense",
+    "Notre Dame Offense", "Ohio State Day 0 Offense", "Oregon State Offense", "Pro Style Offense",
+    "Stanford Offense", "The Perfect 1 Hot Route Offense", "Wyoming Offense",
+}
+TYPED_ADDITIONS = {
+    ("Gun Wing", "Inside Zone"),
+    ("Gun Trips X Nasty", "HB Off Tackle"),
+    ("Gun Trips X Nasty", "HB Mid Draw"),
+    ("Pistol Deuce Close", "HB Dive"),
+    ("Pistol Deuce Close", "HB Stretch"),
+    ("Gun Bunch Quads Offset", "Duo"),
+    ("Gun Bunch Quads Offset", "Crack Toss"),
+}
+# These five formations have no callable variant (unreadable setup or an overview card).
+# They stay in the book and stay uncallable until Aidan confirms them — do not invent setups.
+NEEDS_CONFIRMATION_FORMATIONS = (
+    "Power I Hulk", "Gun Doubles Offset Wk", "Gun Doubles Y Off Wk", "Gun Tight Open",
+    "Maryland I Close",
+)
+
+
+def test_full_book_keeps_every_scheme_and_typed_addition(books):
+    schemes = {s for v in books.variants for s in v.source_schemes if s != "Aidan (typed in doc)"}
+    assert schemes == CIVIL_SCHEMES
     typed = {(v.formation, v.base_play) for v in books.variants if v.owner_source == "aidan_typed_in_doc"}
-    assert typed == {("Gun Wing", "Inside Zone")}
-    dropped = {(x["formation"], x["play"]) for x in books.offense_meta["dropped_typed_additions"]}
-    assert ("Pistol Deuce Close", "HB Dive") in dropped and len(dropped) == 6
-    bad = dataclasses.replace(books.variants[0], source_schemes=("Cal Offense",))
-    with pytest.raises(bk.BookError):
-        bk.validate(bk.Books(books.offense_meta, books.defense_meta, [bad] + books.variants[1:], books.defense))
+    assert typed == TYPED_ADDITIONS
+    forms = {v.formation for v in books.variants}
+    for name in NEEDS_CONFIRMATION_FORMATIONS:
+        assert name in forms
+        assert not any(v.callable for v in books.variants if v.formation == name)
+        assert all(v.excluded_reason for v in books.variants if v.formation == name)
 
 
 def test_flagged_variants_are_never_callable_and_say_why(books):
     flagged = [v for v in books.variants if not v.callable]
-    assert all(v.excluded_reason for v in flagged)
+    assert flagged and all(v.excluded_reason for v in flagged)
     meta_ids = set(books.offense_meta["flagged_not_callable_variant_ids"])
     assert {v.variant_id for v in flagged} == meta_ids
     for v in books.callable_variants:
@@ -118,7 +137,7 @@ def test_offense_calls_only_from_book_and_reads_are_guide_text(books):
             for line in v.adjustment_lines():
                 assert line in text
             assert "name not verified in game" in text
-    assert len(seen) > 30
+    assert len(seen) > 60
 
 
 def test_every_read_line_in_display_is_guide_text(books):
@@ -280,7 +299,7 @@ def test_cli_once_prints_banner_and_call(tmp_path, capsys):
                "--once", "3&8 opp 40"])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "18 formations, 48 plays, 64 variants" in out
+    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "65 formations, 185 plays, 259 variants" in out
     assert "DEFENSE BOOK: 4-2-5 Zone Pressure" in out and "CODE: " in out
     assert "OFFENSE — " in out and "SETUP / ADJUSTMENTS" in out and "READS" in out
     assert "Team: Utah" in out
