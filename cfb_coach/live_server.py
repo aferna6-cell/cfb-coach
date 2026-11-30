@@ -361,6 +361,9 @@ class LivePlayController:
         call = self.last_call
         if call is None or self.ended or not str(getattr(call, "side", "") or "offense").startswith("o"):
             return None
+        guide = getattr(call, "guide_reads", None)
+        if isinstance(guide, dict):  # CFB 27 civil book: guide tips verbatim, or an explicit "none in the guide"
+            return dict(guide)
         info = getattr(call, "ml_experimental", None)
         ra = info.get("route_aware") if isinstance(info, dict) else None
         if not isinstance(ra, dict):
@@ -1405,6 +1408,7 @@ def _esc(s: Any) -> str:
 
 def render_live_html(ctrl: LivePlayController) -> str:
     compact_madden = str(ctrl.brand).lower().startswith("madden")
+    civil_book = "civil book" in str(ctrl.brand).lower()
     brand = _esc(ctrl.brand)
     sc = ctrl.live_score
     us_v = "" if sc is None else str(sc.us)
@@ -1489,7 +1493,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
   <div class="heard" id="heard"{' hidden' if compact_madden else ''}>vs {_esc(ctrl.opponent_id)}</div>
   <div class="call" id="call"{' aria-live="polite"' if compact_madden else ''}>{_esc(_call_main(ctrl))}</div>
   <div class="action-now" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
-  {'<section id="qb-reads" class="qbreads" aria-live="polite"><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ''}
+  {'<section id="qb-reads" class="qbreads" aria-live="polite"><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
   {_macro_box_html(None if compact_madden else ctrl.macro_state())}
   {"""<div id="offense-action-now" class="action-now" hidden></div>
   <div id="conditional-action-now" class="action-now" hidden></div>
@@ -1692,6 +1696,7 @@ function renderState(st) {{
     if (mlBox) {{ mlBox.hidden = true; mlBox.textContent = ""; }}
   }} else {{
     let callTxt = st.call_text || "";
+    if ($("qb-reads")) renderQbReads(st.qb_reads && String(st.qb_reads.status || "").startsWith("guide") ? st.qb_reads : null);
     if (st.macro) callTxt = callTxt.split("\\n").filter(l => !l.trim().startsWith("MACRO:")).join("\\n");  // shown in #macro-box
     $("call").textContent = callTxt;
     renderMacro(st.macro);

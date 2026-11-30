@@ -440,7 +440,11 @@ def _apply_offense_mode_flags(args: argparse.Namespace) -> None:
     if civil and unrestricted:
         raise SystemExit("choose one of --civil-scheme-only / --unrestricted-offense")
     from cfb_coach.madden.scheme.mode import CIVIL, ENV_MODE, UNRESTRICTED
+    from cfb_coach.games import is_madden
 
+    if civil and not is_madden(getattr(args, "game", None)):
+        print("OFFENSE MODE: CFB 27 civil_scheme_only (Aidan's custom offense book only; guide tips shown as READS)")
+        return
     if civil:
         os.environ[ENV_MODE] = CIVIL
         print("OFFENSE MODE: civil_scheme_only (26 pass variants + 12 designed runs + red-zone plays only; NO_LEGAL_SCHEME_PLAY when none is legal)")
@@ -481,6 +485,14 @@ def cmd_play(args: argparse.Namespace) -> int:
     handler = _madden_handler(args, "cmd_play")
     if handler:
         return handler(args)
+    from cfb_coach.cfb_scheme.mode import is_civil_dynasty
+
+    if getattr(args, "civil_scheme_only", False) or is_civil_dynasty(getattr(args, "dynasty", None)):
+        from cfb_coach.cfb_scheme.cli import cmd_play_civil
+
+        return cmd_play_civil(args)
+    if getattr(args, "team", None) or getattr(args, "no_civil_defense", False) or getattr(args, "civil_defense", False):
+        raise SystemExit("--team / --civil-defense / --no-civil-defense need --civil-scheme-only (CFB 27 civil dynasty)")
     if not getattr(args, "opponent", None):
         raise SystemExit("play: --opponent / -o is required")
     oid = _require_opponent(args.opponent)
@@ -1005,7 +1017,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Madden only: this session's offense calls come ONLY from the 26 catalog scheme variants, the 12 "
              "designed runs and the red-zone plays "
              "(owner-verified, in the applied book), or NO_LEGAL_SCHEME_PLAY. Needs `ml civil-scheme train`. "
-             "Off by default. Rollback: omit the flag (and `ml civil-scheme disable` if enabled).",
+             "Off by default. Rollback: omit the flag (and `ml civil-scheme disable` if enabled). "
+             "With --game cfb27 (CFB default): CFB 27 civil dynasty, offense ONLY from Aidan's custom offense book "
+             "(guide tips on screen as READS) and defense ONLY from 4-2-5 Zone Pressure.",
     )
     p_play.add_argument(
         "--unrestricted-offense",
@@ -1087,9 +1101,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_play.add_argument(
         "--dynasty",
-        choices=("alabama", "ohio_state"),
+        choices=("alabama", "ohio_state", "civil", "utah", "custom"),
         default=None,
-        help="Override/store dynasty: alabama (serious) | ohio_state (lab)",
+        help="Override/store dynasty: alabama (serious) | ohio_state (lab) | civil (alias utah/custom) = CFB 27 "
+             "civil dynasty: offense only from Aidan's custom book, defense only from 4-2-5 Zone Pressure",
+    )
+    p_play.add_argument(
+        "--team",
+        default=None,
+        help="CFB 27 civil dynasty only: your team (default from cfb_coach/data/cfb27_civil/dynasty.json; saved).",
+    )
+    p_play.add_argument(
+        "--civil-defense",
+        dest="civil_defense",
+        action="store_true",
+        help="CFB 27 civil dynasty: defensive calls ONLY from 4-2-5 Zone Pressure (3 High + 4-2-5 Even match), each "
+             "with its adjustments. On by default vs human opponents; vs CPU also needs --cpu-defense.",
+    )
+    p_play.add_argument(
+        "--no-civil-defense",
+        dest="no_civil_defense",
+        action="store_true",
+        help="CFB 27 civil dynasty: offense-only coaching this session (no defensive calls).",
     )
     p_play.add_argument(
         "--overlay",
