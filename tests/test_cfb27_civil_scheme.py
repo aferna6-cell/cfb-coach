@@ -645,3 +645,14 @@ def test_live_flow_logs_snaps_with_recommended_variant_and_variety(tmp_path):
         assert db.conn.execute("SELECT COUNT(*) FROM snaps").fetchone()[0] == 4
     finally:
         db.close()
+
+
+def test_reads_join_capture_line_wraps_and_keep_second_read():
+    from cfb_coach.madden.scheme import display as dp
+    tip = ("First read is the flat defender- if he sits, hit the HB. If he gets pulled out, hit the Zig.\n"
+           "Second read is the TE Post. Versus Cover 3, the Stem Up pulls the outside third, leaving\n"
+           "the TE Post wide open.")
+    rows = dp.reads_display(tip)
+    assert [r["order"] for r in rows] == ["1st", "2nd", "3rd", "Note"]
+    assert rows[2]["text"] == "TE Post"
+    assert rows[3]["text"].endswith("leaving the TE Post wide open")

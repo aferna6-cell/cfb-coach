@@ -129,7 +129,10 @@ def short_variant(name: Any, play: Any) -> str:
 
 # --- reads -----------------------------------------------------------------------------------------------
 
-_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'])|\n+")
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'])|(?<=[.!?])\n+")
+_WRAP = re.compile(r"(?<![.!?])\s*\n+\s*")     # capture line-wraps mid-sentence: join, don't split
+_NTH = re.compile(r"^(?:your\s+)?(?:second|2nd|third|3rd|fourth|4th|next)\s+(?:read|look)\s+(?:is\s+)?"
+                  r"(?:(?:the|our|your)\s+)?", re.I)
 _FIRST = re.compile(r"^(?:your\s+)?(?:first|1st)\s+(?:read|look)\s+(?:is\s+)?(?:(?:the|our|your)\s+)?", re.I)
 _LAST = re.compile(r"\b(last (?:read|look|option)|check ?down|throw it away)\b", re.I)
 _PROGRESS = re.compile(r"^(?:if\b|then\b|next\b|"
@@ -144,6 +147,8 @@ def _tidy(s: str) -> str:
     s = html.unescape(s).strip()
     s = re.sub(r"\s*-\s+", " — ", s)          # "Slot Fade- snap-throw it" -> "Slot Fade — snap-throw it"
     s = _LEAD_FILLER.sub("", s)
+    s = re.sub(r"\s+—\s+\w+(?:\s+\w+)?\s*[.!?]?$", "", s) if re.search(r"—\s+\w+(?:\s+\w+)?\s*[.!?]?$", s) \
+        and len(s.rsplit("—", 1)[1].split()) <= 2 and len(s.rsplit("—", 1)[0]) > 40 else s   # capture garble tail
     s = re.sub(r"\s{2,}", " ", s).strip(" .")
     return s[:1].upper() + s[1:] if s else s
 
@@ -161,7 +166,8 @@ def reads_display(tips: str | None, beats: Sequence[str] = ()) -> list[dict[str,
     """Ordered read lines from guide tip text. Empty list when the guide has no tip text."""
     if not tips:
         return [{"order": "Beats", "text": ", ".join(beats)}] if beats else []
-    sentences = [s for s in (_tidy(x) for x in _SENT.split(html.unescape(tips))) if s and not _TAIL_JUNK.match(s)]
+    text = _WRAP.sub(" ", html.unescape(tips))
+    sentences = [s for s in (_tidy(x) for x in _SENT.split(text)) if s and not _TAIL_JUNK.match(s)]
     first_i = next((i for i, s in enumerate(sentences) if _FIRST.match(s) or re.search(
         r"\b(?:first|1st) (?:read|look)\b|\bread the .+ first\b", s, re.I)), None)
     progression: list[str] = []
@@ -173,6 +179,8 @@ def reads_display(tips: str | None, beats: Sequence[str] = ()) -> list[dict[str,
                 body = _FIRST.sub("", s)
                 body = re.sub(r"^read the (.+?) first\b", r"\1", body, flags=re.I)
                 progression += [_tidy(p) for p in _split_then(body)]
+            elif i > first_i and _NTH.match(s) and len(progression) < 6:
+                progression += [_tidy(p) for p in _split_then(_NTH.sub("", s))]
             elif i > first_i and _LAST.search(s):
                 last.append(s)
             elif i > first_i and (_PROGRESS.match(s) or re.search(r"\bthen\b", s, re.I)) and len(progression) < 4:
