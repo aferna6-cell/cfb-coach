@@ -306,3 +306,11 @@ class TestMaddenScoutLiveNoNetwork(_Isolated):
         # offline afterwards → loud cache fallback, never silently "live"
         r2 = run_madden_scout(offline=True)
         self.assertEqual(r2.mode, "cache")
+
+
+class TestNoCfbGunClickPath(_Isolated):
+    def test_madden_does_not_get_a_shotgun_click_path(self) -> None:
+        from cfb_coach.madden.scheme import display as dp
+        self.assertEqual(dp.gun_click_path("Gun Tight", enabled=False), "")
+        self.assertEqual(dp.gun_click_path("Gun Doubles", enabled=False), "")
+        self.assertEqual(dp.gun_click_path("Gun Bunch Str Wide", enabled=False), "")

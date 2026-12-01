@@ -566,7 +566,7 @@ def _skeleton(page):
     import re
     page = page.split("<title>", 1)[0] + page.split("</title>", 1)[1]
     page = re.sub(r'<h1 class="sr-only">[^<]*</h1>', "", page)
-    page = re.sub(r'(id="(call|call-variation|dyn|heard)"[^>]*>)[^<]*<', r"\1<", page)
+    page = re.sub(r'(id="(call|call-variation|gun-path|dyn|heard)"[^>]*>)[^<]*<', r"\1<", page)
     page = re.sub(r"const (OPP|BRAND|PLAY_CMD)[^\n]*\n", "", page)
     return re.findall(r'<[a-z0-9]+[^>]*(?:id|class)="[^"]*"[^>]*>', page), page.split("<style>", 1)[1].split("</style>", 1)[0]
 
@@ -620,6 +620,48 @@ def test_live_page_shows_play_big_and_variation_block_like_madden(tmp_path):
         dmain, ddet = _call_main(ctrl), _call_variation(ctrl)
         assert dmain.startswith("4-2-5 ")
         assert ddet and "ADJ SOURCE" not in ddet and "UNVERIFIED" not in ddet and "[MACRO]" not in ddet
+    finally:
+        db.close()
+
+
+def test_live_page_shows_gun_click_path_only_for_shotgun(tmp_path):
+    import html as _html
+
+    from cfb_coach.live_server import LivePlayController, _gun_path, render_live_html
+    from cfb_coach.madden.scheme import display as dp
+    db = _db(tmp_path)
+    try:
+        ctrl = _cfb_ctrl(db)
+        path = ""
+        for raw in ("3&8 opp 40", "1&10 my 25", "2&7 my 40", "3&2 opp 45", "rz 1&10 opp 15"):
+            ctrl.call_only(raw)
+            path = _gun_path(ctrl)
+            if path:
+                break
+        assert path, f"expected a Gun call, got {getattr(ctrl.last_call, 'formation', None)!r}"
+        assert path == dp.gun_click_path(ctrl.last_call.formation)
+        page = render_live_html(ctrl)
+        assert f'id="gun-path">{_html.escape(path)}</div>' in page
+        ctrl.call_only("3&8 my 40 trips", side="defense")
+        assert _gun_path(ctrl) == ""
+        assert 'id="gun-path"></div>' in render_live_html(ctrl)
+        # identical Madden layout still has an empty path even if the same call is copied over
+        mad = LivePlayController(db=db, opponent_id="cfb27civ_t", make_call=lambda s, **k: ctrl.last_call,
+                                 parse_situation=parse_situation, learn_summary=lambda: "",
+                                 brand="Madden 27 Franchise", enable_execution_verify=True,
+                                 standing_execution_attestation=True)
+        mad.last_call, mad.call_text = ctrl.last_call, ctrl.call_text
+        # last_call is the defense call above; copy a Gun formation onto a Madden brand
+        class _Gun:
+            formation = "Gun Doubles"
+            play = "Mesh"
+            side = "offense"
+            macro = None
+            scheme_variant = None
+            ravens_defense = None
+        mad.last_call, mad.ended = _Gun(), False
+        assert _gun_path(mad) == ""
+        assert 'id="gun-path"></div>' in render_live_html(mad)
     finally:
         db.close()
 

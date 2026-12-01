@@ -289,6 +289,7 @@ class LivePlayController:
             "execution_verify": bool(self.enable_execution_verify),
             "standing_execution_attestation": bool(self.standing_execution_attestation),
             "pending_recommendation": self._pending_recommendation(),
+            "gun_path": _gun_path(self),
             "pending_offense_action": self._pending_offense_action(),
             # Conditional IF-look advice is not an executed/recommended action.
             "conditional_action": (
@@ -304,13 +305,15 @@ class LivePlayController:
         if call is None or self.ended:
             return None
         var = _scheme_variation(call)
+        formation = getattr(call, "formation", None)
         return {
-            "formation": getattr(call, "formation", None),
+            "formation": formation,
             "play": getattr(call, "play", None),
             "macro": getattr(call, "macro", None),
             "side": getattr(call, "side", None),
             "variation": var["label"] if var else None,
             "variation_block": _variation_block(var) or None,
+            "gun_path": _gun_path(self),
         }
 
     def _pending_offense_action(self) -> dict[str, Any] | None:
@@ -1495,6 +1498,10 @@ def render_live_html(ctrl: LivePlayController) -> str:
   #live-admin {{ margin-top: 1rem; color: var(--muted); }}
   #live-admin > summary {{ cursor: pointer; font-size: .8rem; padding: .5rem 0; }}
   #call {{ margin: .65rem 0 1.15rem; }}
+  .gun-path {{ font-size: 1rem; color: #9aa4b2; font-weight: 400;
+    margin: 2px 0 10px 0; }}
+  .gun-path:empty {{ display: none; margin: 0; }}
+  #call:has(+ .gun-path:not(:empty)) {{ margin-bottom: .2rem; }}
   .qbreads {{ margin: -.4rem 0 1rem; padding: .5rem .75rem; border-left: 4px solid #4a90d9; background: rgba(74,144,217,.10); }}
   .qbreads .qbl {{ font-size: .8rem; font-weight: 700; letter-spacing: .04em; opacity: .85; }}
   .qbreads ol {{ margin: .25rem 0 0; padding-left: 0; list-style: none; font-size: 1rem; font-weight: 400; }}
@@ -1508,6 +1515,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
   <div class="dyn" id="dyn"{' hidden' if compact_madden else ''}>{_dyn_line(ctrl)}</div>
   <div class="heard" id="heard"{' hidden' if compact_madden else ''}>vs {_esc(ctrl.opponent_id)}</div>
   <div class="call" id="call"{' aria-live="polite"' if compact_madden else ''}>{_esc(_call_main(ctrl))}</div>
+  <div class="gun-path" id="gun-path">{_esc(_gun_path(ctrl))}</div>
   <div class="call-details" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
   {'<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
   {_macro_box_html(None if compact_madden else ctrl.macro_state())}
@@ -1704,8 +1712,17 @@ function renderQbReads(q) {{
   }});
 }}
 
+function renderGunPath(st) {{
+  const box = $("gun-path");
+  if (!box) return;
+  const rec = st && st.pending_recommendation;
+  const txt = (st && st.gun_path) || (rec && rec.gun_path) || "";
+  box.textContent = txt;
+}}
+
 function renderState(st) {{
   if (!st) return;
+  renderGunPath(st);
   if (compactMadden) {{
     const rec = st.pending_recommendation;
     $("call").textContent = rec && rec.formation && rec.play
@@ -2275,6 +2292,20 @@ def _call_variation(ctrl: LivePlayController) -> str:
         return rest
     rec = ctrl._pending_recommendation() or {}
     return rec.get("variation_block") or ""
+
+
+def _is_cfb27_game(ctrl: LivePlayController) -> bool:
+    # Click paths are CFB 27 only; Madden brands never match.
+    brand = str(getattr(ctrl, "brand", "") or "").lower()
+    return brand.startswith("cfb") or "civil book" in brand
+
+
+def _gun_path(ctrl: LivePlayController) -> str:
+    # Small gray Shotgun click line under the big blue call, or ''.
+    if not _is_cfb27_game(ctrl) or ctrl.ended or ctrl.last_call is None:
+        return ""
+    from cfb_coach.madden.scheme import display as dp
+    return dp.gun_click_path(getattr(ctrl.last_call, "formation", None))
 
 
 def _macro_box_html(m: dict[str, Any] | None) -> str:

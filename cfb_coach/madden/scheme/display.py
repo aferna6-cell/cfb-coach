@@ -10,7 +10,10 @@ Display only: nothing here changes which play or adjustment is called.
 from __future__ import annotations
 
 import html
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 _MACRO_TOKEN = re.compile(r"\s*\[\s*MACRO\s*\]|\s*\bMACRO\b(?!\s*:)")   # the guide's uppercase step marker
@@ -200,3 +203,54 @@ def reads_display(tips: str | None, beats: Sequence[str] = ()) -> list[dict[str,
         out.append({"order": "Beats", "text": ", ".join(beats)})
     out += [{"order": "Note" if progression else "Key", "text": s} for s in notes]
     return out
+
+
+# --- CFB 27 Shotgun click path (owner t539u / t540u) ---------------------------------------------
+
+_GUN_ORDER_FILE = Path(__file__).resolve().parents[2] / "data" / "cfb27_civil" / "shotgun_click_order.json"
+
+
+@lru_cache(maxsize=1)
+def shotgun_click_order() -> dict[str, Any]:
+    """In-game Shotgun list order and book-name aliases for the CFB 27 civil book."""
+    return json.loads(_GUN_ORDER_FILE.read_text(encoding="utf-8"))
+
+
+def resolve_shotgun_formation(formation: str | None, data: Mapping[str, Any] | None = None) -> str | None:
+    """Canonical in-game Gun set name, or None when the formation is not in the Shotgun list."""
+    name = str(formation or "").strip()
+    if not name:
+        return None
+    data = data or shotgun_click_order()
+    name = (data.get("aliases") or {}).get(name, name)
+    order = list(data.get("order") or [])
+    return name if name in order else None
+
+
+def click_path_label(index: int, n: int, *, prefix: str = "Gun") -> str:
+    """Shortest wraparound path from index 0. Ties go right. Zero clicks: ``Gun → first``."""
+    if n <= 0 or index < 0 or index >= n:
+        return ""
+    right = index
+    left = (n - index) % n
+    if right == 0:
+        return f"{prefix} → first"
+    if left < right:
+        return f"{prefix} → {left} left"
+    return f"{prefix} → {right} right"
+
+
+def gun_click_path(formation: str | None, *, enabled: bool = True,
+                   data: Mapping[str, Any] | None = None) -> str:
+    """Terse click-count line for a CFB 27 Shotgun formation, or '' when it should not be shown.
+
+    ``enabled`` is False for Madden and any non-CFB 27 game. Non-Gun formations also return ''.
+    """
+    if not enabled:
+        return ""
+    name = resolve_shotgun_formation(formation, data)
+    if not name:
+        return ""
+    data = data or shotgun_click_order()
+    order = list(data["order"])
+    return click_path_label(order.index(name), len(order))
