@@ -391,3 +391,70 @@ def test_live_page_shows_guide_reads_panel(tmp_path):
         assert 'id="qb-reads"' not in render_live_html(plain)
     finally:
         db.close()
+
+
+def test_live_page_play_call_is_big_blue_details_are_small(tmp_path):
+    """Only the OFFENSE/DEFENSE play-call line is huge blue; adjustments and reads are normal text."""
+    import html as _html
+
+    from cfb_coach.db import CoachDB
+    from cfb_coach.live_server import (
+        LivePlayController, _call_main, _call_variation, _split_live_call_text, render_live_html,
+    )
+
+    sample = (
+        "OFFENSE — Gun Normal Y Off: RPO Alert QB Power\n"
+        "VARIATION: unlabeled variant 2 [cfb_gunnormalyoff__rpoalertqbpower__2]\n"
+        "SETUP / ADJUSTMENTS (guide, in order):\n"
+        "  1) Snap The Ball\n"
+        "READS — GUIDE TEXT (Civil.GG, verbatim — not verified in game):\n"
+        "  read the end\n"
+        "WHY: bomb play when we need chunk yards"
+    )
+    main, rest = _split_live_call_text(sample)
+    assert main == "OFFENSE — Gun Normal Y Off: RPO Alert QB Power"
+    assert "VARIATION:" in rest and "SETUP / ADJUSTMENTS" in rest
+    assert "READS —" in rest and "chunk yards" in rest
+    assert "OFFENSE —" not in rest
+
+    db = CoachDB(tmp_path / "style.db")
+    try:
+        sess = CivilSchemeSession(db, "cfb27civ_t", rng=random.Random(3))
+        ctrl = LivePlayController(
+            db=db, opponent_id="cfb27civ_t", make_call=sess, parse_situation=parse_situation,
+            learn_summary=lambda: "", brand="CFB Coach · civil book", dynasty="civil",
+        )
+        call = sess(_sit("1&10 my 25"))
+        ctrl.last_call, ctrl.call_text = call, call.format()
+        page = render_live_html(ctrl)
+        main = _call_main(ctrl)
+        details = _call_variation(ctrl)
+        assert main.startswith("OFFENSE — ")
+        assert "VARIATION:" not in main and "SETUP / ADJUSTMENTS" not in main
+        assert "READS" not in main and "WHY:" not in main
+        assert "VARIATION:" in details and "SETUP / ADJUSTMENTS" in details
+        call_box = page.split('<div class="call" id="call">', 1)[1].split("</div>", 1)[0]
+        assert call_box == _html.escape(main)
+        assert "VARIATION:" not in call_box
+        var_open = page.split('<div class="call-details" id="call-variation">', 1)[1]
+        var_box = var_open.split("</div>", 1)[0]
+        assert "VARIATION:" in var_box and "SETUP / ADJUSTMENTS" in var_box
+        assert ".call-details" in page and "font-size: 1rem; font-weight: 400" in page
+        assert "font-size: 1.25rem; font-weight: 700" not in page
+        assert "function splitLiveCall" in page
+        assert '$("call").textContent = parts.main' in page
+
+        # Defense: play-call line big, adjustments small.
+        dcall = sess(_sit("1&10 my 25", side="defense"))
+        ctrl.last_call, ctrl.call_text = dcall, dcall.format()
+        dmain, drest = _call_main(ctrl), _call_variation(ctrl)
+        assert dmain.startswith("DEFENSE — ")
+        assert "ADJUSTMENTS" not in dmain
+        assert "ADJUSTMENTS" in drest
+        dpage = render_live_html(ctrl)
+        dbox = dpage.split('<div class="call" id="call">', 1)[1].split("</div>", 1)[0]
+        assert dbox == _html.escape(dmain)
+        assert "ADJUSTMENTS" not in dbox
+        assert "ADJUSTMENTS" in dpage.split('<div class="call-details" id="call-variation">', 1)[1]
+    finally:
+        db.close()

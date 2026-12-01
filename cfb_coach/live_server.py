@@ -1438,6 +1438,8 @@ def render_live_html(ctrl: LivePlayController) -> str:
     color: var(--call); margin: .2rem 0 .35rem; white-space: pre-wrap; word-break: break-word; }}
   .action-now {{ font-size: 1.05rem; font-weight: 700; color: var(--fg);
     margin: 0 0 .85rem; white-space: pre-wrap; }}
+  .call-details {{ font-size: 1rem; font-weight: 400; line-height: 1.45;
+    color: var(--fg); margin: 0 0 .85rem; white-space: pre-wrap; word-break: break-word; }}
   section {{ background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
     padding: .75rem .9rem; margin: .75rem 0; }}
   section h2 {{ margin: 0 0 .55rem; font-size: .75rem; letter-spacing: .06em;
@@ -1481,9 +1483,9 @@ def render_live_html(ctrl: LivePlayController) -> str:
   #call {{ margin: .65rem 0 1.15rem; }}
   .qbreads {{ margin: -.4rem 0 1rem; padding: .5rem .75rem; border-left: 4px solid #4a90d9; background: rgba(74,144,217,.10); }}
   .qbreads .qbl {{ font-size: .8rem; font-weight: 700; letter-spacing: .04em; opacity: .85; }}
-  .qbreads ol {{ margin: .25rem 0 0; padding-left: 0; list-style: none; font-size: 1.25rem; font-weight: 700; }}
-  .qbreads li {{ margin: .15rem 0; }} .qbreads li b {{ display: inline-block; min-width: 3.2rem; }}
-  .qbreads .qbn {{ font-size: .95rem; opacity: .85; }}
+  .qbreads ol {{ margin: .25rem 0 0; padding-left: 0; list-style: none; font-size: 1rem; font-weight: 400; }}
+  .qbreads li {{ margin: .15rem 0; }} .qbreads li b {{ display: inline-block; min-width: 3.2rem; font-weight: 400; }}
+  .qbreads .qbn {{ font-size: 1rem; font-weight: 400; opacity: .85; }}
 </style>
 </head>
 <body>
@@ -1492,7 +1494,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
   <div class="dyn" id="dyn"{' hidden' if compact_madden else ''}>{_dyn_line(ctrl)}</div>
   <div class="heard" id="heard"{' hidden' if compact_madden else ''}>vs {_esc(ctrl.opponent_id)}</div>
   <div class="call" id="call"{' aria-live="polite"' if compact_madden else ''}>{_esc(_call_main(ctrl))}</div>
-  <div class="action-now" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
+  <div class="call-details" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
   {'<section id="qb-reads" class="qbreads" aria-live="polite"><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
   {_macro_box_html(None if compact_madden else ctrl.macro_state())}
   {"""<div id="offense-action-now" class="action-now" hidden></div>
@@ -1659,6 +1661,15 @@ $("game-clock").addEventListener("input", () => {{ clockTyped = true; }});
 
 function setErr(msg) {{ $("err").textContent = msg || ""; }}
 
+function splitLiveCall(txt) {{
+  const lines = (txt || "").split("\\n");
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  if (i >= lines.length) return {{main: txt || "", rest: ""}};
+  const rest = lines.slice(i + 1).join("\\n").replace(/^\\n+|\\n+$/g, "");
+  return {{main: lines[i], rest: rest}};
+}}
+
 function renderQbReads(q) {{
   const box = $("qb-reads");
   if (!box) return;
@@ -1697,8 +1708,14 @@ function renderState(st) {{
   }} else {{
     let callTxt = st.call_text || "";
     if ($("qb-reads")) renderQbReads(st.qb_reads && String(st.qb_reads.status || "").startsWith("guide") ? st.qb_reads : null);
-    if (st.macro) callTxt = callTxt.split("\\n").filter(l => !l.trim().startsWith("MACRO:")).join("\\n");  // shown in #macro-box
-    $("call").textContent = callTxt;
+    if (st.macro) callTxt = callTxt.split("\\n").filter(l => !l.trim().startsWith("MACRO:") && !l.trim().startsWith("ADJ:")).join("\\n");  // shown in #macro-box
+    const parts = splitLiveCall(callTxt);
+    $("call").textContent = parts.main;
+    const varBox = $("call-variation");
+    if (varBox) {{
+      varBox.textContent = parts.rest;
+      varBox.hidden = !parts.rest;
+    }}
     renderMacro(st.macro);
     const mlBox = $("ml-experimental");
     if (mlBox) {{
@@ -2198,16 +2215,34 @@ def _dyn_line(ctrl: LivePlayController) -> str:
     return f"{_esc(b.get('context_label') or 'Dynasty')}: <b>{_esc(ctrl.dynasty_label or ctrl.dynasty)}</b> · Book: <b>{_esc(bk)}</b>{src}"
 
 
+def _cfb_pad_text(ctrl: LivePlayController) -> str:
+    """CFB live pad, with MACRO/ADJ lines stripped when the macro box is showing them."""
+    txt = ctrl.call_text or ""
+    if ctrl.macro_state():
+        txt = "\n".join(
+            ln for ln in txt.split("\n")
+            if not ln.strip().startswith(("MACRO:", "ADJ:"))
+        )
+    return txt
+
+
+def _split_live_call_text(text: str) -> tuple[str, str]:
+    """Play-call line stays big; variation, adjustments, reads, and notes stay small."""
+    lines = (text or "").split("\n")
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i >= len(lines):
+        return (text or ""), ""
+    rest = "\n".join(lines[i + 1:]).strip("\n")
+    return lines[i], rest
+
+
 def _call_main(ctrl: LivePlayController) -> str:
-    """Madden gets formation/play only; CFB keeps its existing macro-rich pad."""
+    """Madden gets formation/play only; CFB shows only the OFFENSE/DEFENSE play-call line."""
     if not str(ctrl.brand).lower().startswith("madden"):
-        txt = ctrl.call_text or ""
-        if ctrl.macro_state():
-            txt = "\n".join(
-                ln for ln in txt.split("\n")
-                if not ln.strip().startswith(("MACRO:", "ADJ:"))
-            )
-        return txt
+        main, _rest = _split_live_call_text(_cfb_pad_text(ctrl))
+        return main
     recommendation = ctrl._pending_recommendation()
     if recommendation:
         formation, play = recommendation.get("formation"), recommendation.get("play")
@@ -2218,6 +2253,9 @@ def _call_main(ctrl: LivePlayController) -> str:
 
 
 def _call_variation(ctrl: LivePlayController) -> str:
+    if not str(ctrl.brand).lower().startswith("madden"):
+        _main, rest = _split_live_call_text(_cfb_pad_text(ctrl))
+        return rest
     rec = ctrl._pending_recommendation() or {}
     return rec.get("variation_block") or ""
 
