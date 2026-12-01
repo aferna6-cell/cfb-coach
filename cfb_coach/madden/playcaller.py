@@ -984,6 +984,7 @@ def make_call(
     defense_model: str | None = None,
     defense_model_path: str | None = None,
     cpu_defense: bool = False,
+    civil_book: str | None = None,
 ) -> MaddenCall:
     """One call. `playbook` = {side: {formation: [plays]}} locked by prep; defaults to the
     DB's locked (applied) books. Raises NoActivePlaybook when the needed side has no
@@ -1031,8 +1032,13 @@ def make_call(
 
     audibles: dict[str, list[str]] | None = None
     raw: dict[str, Any] | None = None
-    scheme_side = _scheme_side(sit.side, db)
-    if playbook is None:
+    # CFB 27 civil dynasty (Aidan t526u): the same make_call flow, with the CFB custom offense book and the
+    # 4-2-5 Zone Pressure defense book as the legal sets. Madden sessions never pass civil_book.
+    cfb = civil_book == "cfb27"
+    scheme_side = _scheme_side(sit.side, db) if not cfb else True
+    if cfb:
+        books = {sit.side: {}}
+    elif playbook is None:
         if scheme_side:
             # Online civil profile (t351u): the scheme dataset is the legal book for this side, so a
             # missing / old Lions installed_playbook never blocks the call. Legality is the scheme's own.
@@ -1056,7 +1062,13 @@ def make_call(
 
         offense_book = books.get("offense") or {}
         sel["offense"] = [mid for mid in sel["offense"] if pairs_in_book(mid, offense_book, cap=1)]
-    if sit.side == "defense" and _ravens_defense_ml(db):
+    if cfb and sit.side == "defense":
+        from cfb_coach.cfb_scheme.madden_defense import call_defense
+        call = call_defense(sit, opponent_id, db)
+    elif cfb:
+        from cfb_coach.cfb_scheme.madden_offense import call_offense
+        call = call_offense(sit, opponent_id, db)
+    elif sit.side == "defense" and _ravens_defense_ml(db):
         # ravens_defense_ml: live catalog is Patriots 6-1 + Nickel (t463u; no NSM). Never the existing
         # defensive pickers, never a fallback play: an empty legal set returns NO_LEGAL_RAVENS_CALL.
         from cfb_coach.madden.ravens_defense.coordinator import call_ravens

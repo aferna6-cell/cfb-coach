@@ -120,15 +120,21 @@ def test_live_html_shows_defense_adjustments(tmp_path, civil_env, ravens_env):
     rec = ctrl.state()["pending_recommendation"]
     label = rec["variation"]
     assert label
-    assert rec["variation_block"] and "ADJUSTMENTS:" in rec["variation_block"]
+    block = rec["variation_block"]
+    assert block and "ADJ SOURCE" not in block and "PACKAGE:" not in block
+    macro = rd.get("macro_display")
+    if macro:
+        assert block.startswith("MACRO: " + macro)
+    from cfb_coach.madden.scheme import display as dp
     for line in rd["adjustment_lines"]:
-        assert line in rec["variation_block"], line
+        if macro and dp._redundant_with_macro(line, macro):
+            assert line not in block             # t531u: "Select Macro: X" is the MACRO line, not a step
+        else:
+            assert line in block, line
     main = _call_main(ctrl)
     assert main == f"{call.formation} — {call.play} · {label}"
     page = render_live_html(ctrl)
-    assert "ADJUSTMENTS:" in page
-    for line in rd["adjustment_lines"]:
-        assert _html.escape(line) in page, line
+    assert _html.escape(block.splitlines()[0]) in page
 
 
 def test_giants_quick_defense_sim_shows_adjustments(tmp_path, civil_env, ravens_env):

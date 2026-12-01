@@ -717,18 +717,27 @@ def test_21_html_live_shows_variation_next_to_play_name(tmp_path, civil_env):
         call = playcaller.make_call(_sit(1, min(10, 100 - y), y, session="h"), "cpu", db)
         sv = call.scheme_variant
         ctrl.last_call, ctrl.call_text = call, call.format()
-        label = f"{sv['variant_name']} [{sv['variant_id']}]"
+        from cfb_coach.madden.scheme import display as dp
+        tag = dp.short_variant(sv["variant_name"], sv["base_play"]) or None
         main = _call_main(ctrl)
-        assert main == f"{call.formation} — {call.play} · {label}", main
+        assert main == f"{call.formation} — {call.play}" + (f" · {tag}" if tag else ""), main
+        assert "[" not in main                                     # t530u: no raw variant ids on the page
         page = render_live_html(ctrl)
         assert f'id="call" aria-live="polite">{_html.escape(main)}</div>' in page
-        assert f"VARIATION: {_html.escape(label)}" in page        # #call-variation block, with every adjustment
-        for a in sv["adjustment_lines"]:
-            assert _html.escape(a) in page, a
         rec = ctrl.state()["pending_recommendation"]
-        assert rec["variation"] == label and all(a in rec["variation_block"] for a in sv["adjustment_lines"])
+        block = rec["variation_block"]
+        assert rec["variation"] == tag and block == dp.block_text(sv["display"])
+        assert _html.escape(block) in page and "VARIATION:" not in block
+        # t531u: macro steps collapse to the macro name; every other adjustment is listed
+        d = sv["display"]
+        assert all(f"{i}) {line}" in block for i, line in enumerate(d["lines"], 1))
+        if d["macro"]:
+            assert block.startswith(f"MACRO: {d['macro']}")
+        else:
+            assert all(f"{t}: {a}" in block for t, a in sv["adjustments"])
         assert 'rec.variation ? " · " + rec.variation' in page    # the JS refresh keeps it next to the play
         assert 'r.variation ? " · " + r.variation' in page        # and the snap history rows
+        label = f"{sv['variant_name']} [{sv['variant_id']}]"   # the internal game log keeps the id
         row = LogRow(call.formation, call.play, "+4", call_text=call.format())
         assert row.to_dict()["variation"] == label and label in row.to_dict()["label"]
         assert _variation_from_call_text(call.format()) == label
@@ -919,11 +928,11 @@ def test_25_run_call_shows_its_variation_in_html_live(tmp_path, civil_env):
     sv = call.scheme_variant
     v = CAT.get(sv["variant_id"])
     assert (call.formation, call.play) == (v.formation, v.base_play) and sv["play_family"] == "run"
-    label = f"{v.base_play} [{v.variant_id}]"                # variation = the stock play name
     ctrl.last_call, ctrl.call_text = call, call.format()
-    assert _call_main(ctrl) == f"{call.formation} — {call.play} · {label}"
+    assert _call_main(ctrl) == f"{call.formation} — {call.play}"     # stock run: no variant tag (t530u)
     page = render_live_html(ctrl)
-    assert f"VARIATION: {_html.escape(label)}" in page
+    from cfb_coach.madden.scheme import display as dp
+    assert _html.escape(dp.NO_ADJUSTMENTS) in page
     assert "none (catalog lists no adjustments: stock play)" in call.format().splitlines()[0]
 
 

@@ -222,6 +222,10 @@ def validate_live_call(db: Any, call: Any, *, opponent_id: str,
         from cfb_coach.madden.scheme import legality as scheme_legality
 
         sv = call.scheme_variant
+        if sv.get("catalog_book") == "cfb27_civil":   # CFB 27 civil book: its own legal filter
+            from cfb_coach.cfb_scheme.madden_offense import revalidate_call
+            revalidate_call(call, yardline)
+            return
         cat = scheme_catalog.catalog_for_variant(sv.get("variant_id"), sv.get("catalog_book"))
         scheme_legality.revalidate_call(db, call, cat, yardline=yardline)
         return

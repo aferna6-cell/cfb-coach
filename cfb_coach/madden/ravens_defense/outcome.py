@@ -33,6 +33,8 @@ MIN_GAMES_FOR_TRAINED = 8
 UTILITY = {"success": 1.0, "touchdown": 0.15, "explosive": 0.10, "turnover": -0.05}  # Defensive V2 rank() weights
 OPTIONAL_MACRO_COST = 0.004  # one extra pre-snap input (execution cost), not an outcome claim
 AUX = ("explosive", "touchdown", "turnover", "first_down")
+# Candidates from a non-Madden book (CFB 27 civil 4-2-5 Zone Pressure) registered for ``structural_lift``.
+EXTRA_CANDIDATES: dict[str, "rc.Candidate"] = {}
 
 
 def axes(cand: rc.Candidate) -> dict[str, float]:
@@ -54,7 +56,9 @@ def axes(cand: rc.Candidate) -> dict[str, float]:
 def structural_lift(candidate_id: str, concept: str) -> tuple[float, tuple[str, ...]]:
     """Offense logit lift ALLOWED by this candidate vs this concept class, from the sourced prior table."""
     from cfb_coach.madden.model import football_priors as fp
-    cand = rc.load().by_id().get(candidate_id)
+    cand = EXTRA_CANDIDATES.get(candidate_id)   # CFB 27 civil 4-2-5 candidates (ids never collide with Madden's)
+    if cand is None:
+        cand = rc.load().by_id().get(candidate_id)
     if cand is None:
         cand = rc.load_lions_franchise().by_id().get(candidate_id)
     if cand is None:

@@ -53,7 +53,10 @@ class SnapCtx:
 def decide(model: Any, *, legal: Sequence[rc.Candidate], snap: SnapCtx, same_game: Sequence[Any],
            history: op.History, conf: Confirmations, cat: rc.RavensCatalog | None = None,
            installed: Mapping[str, Sequence[str]] | None = None, assume_setup: bool = False,
-           scheme_book: bool = False, mix: Mapping[str, Any] | None = None) -> dict[str, Any]:
+           scheme_book: bool = False, mix: Mapping[str, Any] | None = None,
+           validate: Any = None) -> dict[str, Any]:
+    """``validate``: optional re-validation of the chosen candidate for a non-Madden book (CFB 27 civil
+    4-2-5 Zone Pressure). Default None = the Madden ``legality.check`` (unchanged)."""
     t0 = time.perf_counter()
     cat = cat or model.cat
     if not legal:
@@ -81,8 +84,8 @@ def decide(model: Any, *, legal: Sequence[rc.Candidate], snap: SnapCtx, same_gam
                  "avoided_repeat": avoid if (avoid in in_band and len(band) > 1) else None}
     top = cat.by_id()[scored[0]["candidate_id"]]
     # re-validate the chosen candidate with the same filter before anything is displayed
-    v = lg.check(cat, top, installed=installed, conf=conf, assume_setup=assume_setup, scheme_book=scheme_book,
-                 yardline=getattr(snap, "yards_to_goal", None))
+    v = (lg.check(cat, top, installed=installed, conf=conf, assume_setup=assume_setup, scheme_book=scheme_book,
+                  yardline=getattr(snap, "yards_to_goal", None)) if validate is None else validate(top))
     if not v.legal:
         return {"status": "NO_LEGAL_RAVENS_CALL", "ranked": scored, "reasons": list(v.reasons),
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 3)}

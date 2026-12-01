@@ -28,6 +28,26 @@ def _summary(db: Any, oid: str, game_type: str) -> str:
     return f"CFB 27 civil calls logged vs {oid} ({game_type}): " + (", ".join(parts) or "none")
 
 
+def book_info(books: Any, *, cpu: bool, team: str | None) -> dict[str, Any]:
+    """Live-window book panel in the Madden ``live_book_info`` shape, for the CFB civil books."""
+    forms: dict[str, list[str]] = {}
+    for v in books.callable_variants:
+        plays = forms.setdefault(v.formation, [])
+        if v.base_play not in plays:
+            plays.append(v.base_play)
+    names = [f"O {books.offense_meta.get('book_label')} [civil book]"]
+    if not cpu:
+        names.append(f"D {books.defense_meta.get('book_label')} [civil book]")
+        for c in books.defense:
+            plays = forms.setdefault(f"D · {c.formation}", [])
+            p = "3 Double Cloud" if c.call_id == "h3_run_d" else c.play
+            if p not in plays:
+                plays.append(p)
+    return {"dynasty": team or "CFB 27 Dynasty", "context_label": "Dynasty", "game_label": "CFB 27",
+            "name": " · ".join(names), "callable_rev": 1, "confirmed": True, "pending_rev": None,
+            "pending_edits": 0, "pending_text": "", "formations": forms, "empty_text": ""}
+
+
 def cmd_play_civil(args: argparse.Namespace) -> int:
     from cfb_coach.cli import _call_db
     from cfb_coach.game_score import absorb_and_stamp, context_from_args, interpret_live_command, sit_prompt
@@ -55,6 +75,10 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     print(f"LIVE PLAY — CFB 27 civil dynasty — {team} vs {raw_opp.strip()} [{oid}]  (db: {db.path})")
     print(f"Team: {team} ({team_src}) · game type: {session.game_type} (logged separately per opponent)")
     print(bk.banner_line(books, _commit()))
+    print("OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY (Madden civil coordinator — run-pass mix, sibling mix, "
+          "trailing-late, coverage beater — on the CFB 27 custom offense book)")
+    print("DEFENSE CONTROLLER: " + ("OFF" if not session.defense_on else
+          "RAVENS_DEFENSE_ML path (Madden --ravens-defense coordinator, untrained prior-only) on 4-2-5 Zone Pressure"))
     if offense_only:
         why = "CPU game — add --cpu-defense for defensive calls" if cpu else "--no-civil-defense"
         print(f"DEFENSE: OFF ({why}) — offense-only coaching")
@@ -72,6 +96,8 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
         absorb_and_stamp(sit, live_ctx)
         print(format_heard(sit))
         call = session(sit)
+        if not getattr(call, "ravens_defense", None):
+            print(call.headline())
         print(call.format())
         db.close()
         return 0
@@ -80,13 +106,17 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     if use_html:
         from cfb_coach.live_server import LivePlayController, run_live_server
 
+        # Aidan t526u: the Madden live page and flow (same layout, call display, verify, logging), CFB books.
         ctrl = LivePlayController(
             db=db, opponent_id=oid, make_call=session, parse_situation=parse_situation,
             learn_summary=lambda: _summary(db, oid, session.game_type),
-            brand="CFB Coach · civil book", play_cmd="cfb-coach play --civil-scheme-only",
-            dynasty=cfg["dynasty_id"], dynasty_label=f"{team} (civil book)", dynasty_source=team_src,
-            cpu_only=offense_only, book_info=None, book_apply=None,
+            brand="CFB 27 Dynasty · civil book", play_cmd="cfb-coach play --game cfb27 --civil-scheme-only",
+            dynasty=cfg["dynasty_id"], dynasty_label=f"{team} (civil book) vs {raw_opp.strip()}",
+            dynasty_source=team_src, cpu_only=offense_only,
+            book_info=lambda: book_info(books, cpu=offense_only, team=team), book_apply=None,
             live_score=live_ctx.score, quarter=live_ctx.quarter,
+            enable_execution_verify=True, standing_execution_attestation=True,
+            standing_defense_attestation=not offense_only, layout="madden",
         )
         print("HTML live input ON (default). Use --terminal / --no-html for classic sit> loop.")
         try:
@@ -100,6 +130,7 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     snap_book = LastSnapBook(db, oid, parse_situation)
     default_side = "offense"
     last_call = None
+    last_cov = last_concept = None
     try:
         while True:
             try:
@@ -144,9 +175,16 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
             snap_book.stamp_situation(sit)
             absorb_and_stamp(sit, live_ctx)
             print(format_heard(sit))
-            call = session(sit)
+            call = session(sit, last_coverage=last_cov if sit.side == "offense" else None,
+                           last_concept=last_concept if sit.side == "defense" else None)
+            if not getattr(call, "ravens_defense", None):   # ravens card already starts with PLAY
+                print(call.headline())
             print(call.format())
             last_call = call
+            if sit.coverage_hint and sit.side == "offense":
+                last_cov = sit.coverage_hint
+            if sit.concept_hint and sit.side == "defense":
+                last_concept = sit.concept_hint
             snap_book.remember_call(call, sit, opp_look=logged_look)
     finally:
         db.close()

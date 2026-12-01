@@ -579,6 +579,14 @@ def variation_text(name: str, vid: str, adj_lines: Sequence[str]) -> str:
     return f"VARIATION: {name} [{vid}] — ADJUSTMENTS: {adjs}"
 
 
+def _display(v: Any) -> dict[str, Any]:
+    """Live-page adjustment block (t531u): macro name only for macro steps, other steps listed."""
+    from cfb_coach.madden.scheme import display as dp
+    name = (v.raw or {}).get("macro_name") or v.variant_name
+    return dp.offense_display([{"target": a.target, "action": a.action, "macro_marked": a.macro_marked}
+                               for a in v.adjustments], name)
+
+
 def build_call(top: Scored, ranked: Sequence[Scored], belief: bl.Belief, *, book: Mapping[str, Any] | None,
                shadow: bool, ledger: Mapping[str, Any] | None = None):
     from cfb_coach.madden.playcaller import MaddenCall
@@ -655,6 +663,7 @@ def build_call(top: Scored, ranked: Sequence[Scored], belief: bl.Belief, *, book
         "p_negative": round(top.p_negative, 4), "exp_yards": top.exp_yards, "utility": round(top.utility, 4),
         "warnings": warnings, "explanation": why, "shadow": shadow, "parts": top.parts,
         "ranking": [s.as_dict() for s in ranked[:8]], "belief": belief.as_log(),
+        "display": _display(v),
     }
     call.call_label = "CIVIL_SCHEME_ONLY"
     return call
@@ -771,13 +780,14 @@ def format_lines(call: Any) -> list[str]:
     lines += [f"  {line}" for line in sv.get("adjustment_lines") or
               [f"{i + 1}) {t}: {a}" for i, (t, a) in enumerate(sv["adjustments"])]
               or ["none: the catalog lists no adjustments for this play (stock play)"]]
-    lines.append(f"P(success) {sv['p_success']:.0%}  uncertainty ±{sv['uncertainty_logit_sd']:.2f} logit  "
-                 f"1st down {sv['p_first_down']:.0%}  explosive {sv['p_explosive']:.0%}  sack/TO/loss {sv['p_negative']:.0%}"
-                 + (f"  exp yards {sv['exp_yards']:.1f}" if sv.get("exp_yards") is not None else ""))
+    if sv.get("p_success") is not None:   # CFB 27 civil book: no trained outcome model, so no P(success) line
+        lines.append(f"P(success) {sv['p_success']:.0%}  uncertainty ±{sv['uncertainty_logit_sd']:.2f} logit  "
+                     f"1st down {sv['p_first_down']:.0%}  explosive {sv['p_explosive']:.0%}  sack/TO/loss {sv['p_negative']:.0%}"
+                     + (f"  exp yards {sv['exp_yards']:.1f}" if sv.get("exp_yards") is not None else ""))
     lines.append("WARNINGS: " + " | ".join(sv["warnings"]))
     note = pcd.cooldown_explanation(sv.get("play_cooldown"))
     if note:
         lines.append(note)
     lines.append("WHY: " + sv["explanation"])
-    lines.append("READS: none shown (no verified read progression)")
+    lines += list(sv.get("reads_lines") or ["READS: none shown (no verified read progression)"])
     return lines

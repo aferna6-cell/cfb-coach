@@ -1,7 +1,9 @@
-"""CFB 27 civil dynasty: offense only from Aidan's custom book, defense only from 4-2-5 Zone Pressure.
+"""CFB 27 civil dynasty: offense only from Aidan's custom book, defense only from 4-2-5 Zone Pressure,
+both called by the Madden coordinators and shown on the Madden live page (Aidan t526u).
 
 Contract: book counts, no invented reads (READS = guide tips verbatim or an explicit none),
-every defensive call shows its adjustments, CPU vs human logged apart, Madden flags untouched.
+every defensive call shows its adjustments, CPU vs human logged apart, Madden flags untouched, and
+CFB takes the same decisions as Madden in matched situations.
 """
 from __future__ import annotations
 
@@ -13,10 +15,9 @@ import random
 import pytest
 
 from cfb_coach.cfb_scheme import book as bk
-from cfb_coach.cfb_scheme import coordinator as co
-from cfb_coach.cfb_scheme.live import (
-    GUIDE_LABEL, NO_GUIDE_READS, CivilSchemeSession, ensure_opponent, opponent_id_for, opponent_profile,
-)
+from cfb_coach.cfb_scheme import madden_defense as mdf
+from cfb_coach.cfb_scheme import madden_offense as mo
+from cfb_coach.cfb_scheme.live import CivilSchemeSession, ensure_opponent, opponent_id_for
 from cfb_coach.situation import parse_situation
 
 SITS = ["1&10 my 25", "2&7 my 40", "3&2 opp 45", "3&9 opp 35", "4&1 opp 30", "rz 1&10 opp 15",
@@ -24,6 +25,15 @@ SITS = ["1&10 my 25", "2&7 my 40", "3&2 opp 45", "3&9 opp 35", "4&1 opp 30", "rz
         "1&10 opp 40 2min score 13-17 q4", "2&3 my 45 cover 2", "3&6 opp 38 man"]
 LOOKS = [None, "bunch", "trips", "2x2", "empty", "stacks", "doubles flex y off close"]
 
+
+
+@pytest.fixture(autouse=True)
+def _restore_environ():
+    """CLI tests in this file set process-wide mode env vars; restore them so later Madden tests are unaffected."""
+    saved = dict(os.environ)
+    yield
+    os.environ.clear()
+    os.environ.update(saved)
 
 def _sit(raw, side="offense"):
     return parse_situation(raw, default_side=side)
@@ -153,188 +163,354 @@ def test_committed_book_has_no_raw_capture_artifacts():
     assert "source_images" not in text and ".png" not in text and "tips_images" not in text
 
 
+
+# ------------------------------------------------------------------ helpers
+
+def _db(tmp_path, name="c.db"):
+    from cfb_coach.db import CoachDB
+    return CoachDB(tmp_path / name)
+
+
+def _s(raw, side="offense", session="g1"):
+    sit = parse_situation(raw, default_side=side)
+    if not isinstance(sit.extras, dict):
+        sit.extras = {}
+    sit.extras["session_id"] = session
+    return sit
+
+
 # ------------------------------------------------------------------ offense: only the book, no invented reads
 
-def test_offense_calls_only_from_book_and_reads_are_guide_text(books):
+def test_offense_calls_only_from_book_and_reads_are_guide_text(books, tmp_path):
+    from cfb_coach.madden.playcaller import MaddenCall
     by_id = {v.variant_id: v for v in books.callable_variants}
+    db = _db(tmp_path)
     seen = set()
-    for seed in range(40):
-        s = CivilSchemeSession(None, "cfb27civ_t", rng=random.Random(seed))
-        for raw in SITS:
-            call = s(_sit(raw))
-            v = by_id[call.call_id]  # KeyError = a play outside the callable book
-            seen.add(v.variant_id)
-            assert (call.formation, call.play) == (v.formation, v.base_play)
-            text = call.format()
-            q = call.guide_reads
-            if v.guide_tips:
-                paras = [p.strip() for p in v.guide_tips.split("\n") if p.strip()]
-                assert f"READS — {GUIDE_LABEL}:" in text
-                assert q["status"] == "guide" and [r["text"] for r in q["reads"]] == paras
-                for p in paras:
-                    assert p in v.guide_tips and ("  " + p) in text
-            else:
-                assert "READS: " + NO_GUIDE_READS in text
-                assert q["status"] == "guide_none" and q["reads"] == []
-            for line in v.adjustment_lines():
-                assert line in text
-            assert "name not verified in game" in text
-    assert len(seen) > 60
-
-
-def test_every_read_line_in_display_is_guide_text(books):
-    """Scan the READS block: each line is a guide paragraph or the truncation flag — nothing generated."""
-    by_id = {v.variant_id: v for v in books.variants}
-    s = CivilSchemeSession(None, "cfb27civ_t", rng=random.Random(7))
-    for _ in range(150):
-        call = s(_sit(random.Random(_).choice(SITS)))
-        lines = call.format().split("\n")
-        if not any(line.startswith("READS — ") for line in lines):
-            continue
-        i = next(k for k, line in enumerate(lines) if line.startswith("READS — "))
-        for line in lines[i + 1:]:
-            if not line.startswith("  "):
-                break
-            body = line.strip()
-            assert body in by_id[call.call_id].guide_tips or body == "(guide text may be cut off in the capture)"
-
-
-def test_trailing_late_and_protecting_lead():
-    neutral, _ = co.run_probability(_sit("2&8 opp 40"), [])
-    trail, why = co.run_probability(_sit("2&8 opp 40 score 14-21 q4"), [])
-    protect, _ = co.run_probability(_sit("2&8 opp 40 score 21-14 q4"), [])
-    assert trail == co.RUN_P_MIN and any("trailing late" in w for w in why)
-    assert protect > neutral > trail
-    short_trail, _ = co.run_probability(_sit("2&2 opp 40 score 14-17 q4"), [])
-    assert short_trail <= co.TRAIL_RUN_P_MAX
-
-
-def test_inside_ten_passes_are_guide_tagged(books):
-    by_id = {v.variant_id: v for v in books.variants}
-    for seed in range(60):
-        s = CivilSchemeSession(None, "x", rng=random.Random(seed))
-        v = by_id[s(_sit("2&5 opp 6")).call_id]
-        assert v.play_family != "pass" or v.field_zone == "any_incl_inside_10"
-
-
-def test_trailing_late_avoids_runs_on_long_yardage(books):
-    by_id = {v.variant_id: v for v in books.variants}
-    fams = [by_id[CivilSchemeSession(None, "x", rng=random.Random(i))(_sit("3&9 opp 45 score 10-20 q4")).call_id].play_family
-            for i in range(80)]
-    assert fams.count("pass") >= 75
-
-
-# ------------------------------------------------------------------ defense: every call with its adjustments
-
-def test_every_defensive_call_has_adjustments_for_every_look(books):
-    for c in books.defense:
-        for look in LOOKS:
-            lines = co.defense_adjustment_lines(c, look, books)
-            assert lines and all(x.strip() for x in lines)
-            body = [x for x in lines if x.strip()[:1].isdigit()]
-            assert body, (c.call_id, look)
-
-
-def test_defense_adjustments_are_sourced(books):
-    sources = set()
-    for c in books.defense:
-        sources |= {a["guide_text"] for a in c.adjustments}
-        for x in c.adjustments_by_look:
-            sources |= {a["guide_text"] for a in x["adjustments"]}
-    for c in books.defense:
-        for look in LOOKS:
-            for line in co.defense_adjustment_lines(c, look, books):
-                t = line.strip()
-                if t[:1].isdigit():
-                    assert t.split(") ", 1)[1] in sources
-                else:
-                    assert t.startswith(("CFB guide", "MADDEN GUIDE FALLBACK", "BOOK NOTE", "BASE COVERAGE",
-                                         "OPTIONAL CHECK", "no CFB card")), t
-
-
-def test_live_defensive_calls_show_adjustments_and_stay_in_book(books):
-    ids = {c.call_id for c in books.defense}
-    for seed in range(30):
-        s = CivilSchemeSession(None, "cfb27civ_t", rng=random.Random(seed))
-        for raw in SITS + ["2&6 bunch", "3&7 2x2", "1&10 rpo", "2&4 qb run"]:
-            call = s(_sit(raw + " d", "defense"))
-            assert call.side == "defense" and call.call_id in ids
-            text = call.format()
-            assert "ADJUSTMENTS (guide, in order):" in text
-            assert call.scheme_variant["adjustment_lines"]
-            assert "6-1" not in call.formation and "Nickel" not in call.formation
-
-
-def test_run_check_is_3_high_run_d_not_6_1(books):
-    s = CivilSchemeSession(None, "x", rng=random.Random(0))
-    picks = [CivilSchemeSession(None, "x", rng=random.Random(i))(_sit("3&1 opp 40 d", "defense")) for i in range(50)]
-    run_d = [p for p in picks if p.call_id == "h3_run_d"]
-    assert len(run_d) >= 25
-    text = run_d[0].format()
-    assert "3 High Run D" in text and "BOOK NOTE" in text and "Texas 4 Man for Inside Runs" in text
-    assert s.books.defense_by_id("h3_run_d")
-
-
-def test_rpo_and_qb_run_looks_pick_their_cards():
-    assert CivilSchemeSession(None, "x", rng=random.Random(1))(_sit("1&10 rpo d", "defense")).call_id == "h3_upd_rpo_d"
-    assert CivilSchemeSession(None, "x", rng=random.Random(1))(_sit("1&10 qb run d", "defense")).call_id == "h3_upd_qb_rpo_d"
-
-
-def test_cfb_guide_card_used_for_matching_look(books):
-    c = books.defense_by_id("cfb_match_quarters")
-    lines = co.defense_adjustment_lines(c, "bunch", books)
-    assert lines[0] == "CFB guide vs Bunch:"
-    tr = co.defense_adjustment_lines(c, "trips", books)
-    assert any(x.startswith("MADDEN GUIDE FALLBACK vs trips (not in the CFB PDF") for x in tr)
-
-
-# ------------------------------------------------------------------ CPU vs human, logging, profile
-
-def test_cpu_offense_only_by_default_and_logged_apart(tmp_path):
-    from cfb_coach.db import CoachDB
-
-    db = CoachDB(tmp_path / "c.db")
     try:
-        cpu = CivilSchemeSession(db, opponent_id_for("cpu"), rng=random.Random(1))
-        assert cpu.game_type == "cpu" and not cpu.defense_on
-        assert cpu(_sit("2&7 d", "defense")).side == "offense"
-        assert CivilSchemeSession(db, "cpu", cpu_defense=True).defense_on
-        oid = opponent_id_for("Wake Forest")
-        assert oid == "cfb27civ_wake_forest"
-        ensure_opponent(db, oid, "Wake Forest")
-        hum = CivilSchemeSession(db, oid, rng=random.Random(1))
-        assert hum.game_type == "human" and hum.defense_on
-        assert hum(_sit("2&7 d", "defense")).side == "defense"
-        rows = db.conn.execute("SELECT game_type, opponent_id, side FROM cfb27_civil_calls").fetchall()
-        assert {(r["game_type"], r["opponent_id"]) for r in rows} == {("cpu", "cpu"), ("human", oid)}
+        s = CivilSchemeSession(db, "cfb27civ_t")
+        for g in range(12):
+            for raw in SITS:
+                call = s(_s(raw, session=f"g{g}"))
+                assert isinstance(call, MaddenCall) and call.call_label == "CIVIL_SCHEME_ONLY"
+                sv = call.scheme_variant
+                v = by_id[sv["variant_id"]]  # KeyError = a play outside the callable book
+                seen.add(v.variant_id)
+                assert (call.formation, call.play) == (v.formation, v.base_play)
+                text = call.format()
+                q = call.guide_reads
+                _assert_reads_cut_from_guide(v, q, text)
+                for line in (v.adjustment_lines() if v.adjustments else []):
+                    assert line in text
+                assert "variant NAME not verified in game" in text
+                assert "P(success)" not in text      # no trained CFB outcome model: no invented number
+    finally:
+        db.close()
+    assert len(seen) > 40
+
+
+def _norm(x: str) -> str:
+    import html as _h
+    import re as _re
+    return _re.sub(r"[^a-z0-9]", "", _h.unescape(x).lower())
+
+
+def _assert_reads_cut_from_guide(v, q, text):
+    """t530u: reads are a short ordered list cut from the guide tip — nothing invented, no paragraph."""
+    reads = q["reads"]
+    tips = _norm(v.guide_tips or "")
+    assert q["label"] == "" and q["note"] == "" and q["basis"] == ""
+    assert "GUIDE TEXT" not in text and "verbatim" not in text
+    for r in reads:
+        if r["order"] == "Beats":
+            assert r["text"] == ", ".join(getattr(v, "source", v).coverage_tags)
+        else:
+            assert v.guide_tips and _norm(r["text"]) in tips, r
+            assert "\n" not in r["text"]
+    orders = [r["order"] for r in reads if r["order"] not in ("Beats", "Note", "Key", "Last")]
+    assert orders == ["1st", "2nd", "3rd", "4th", "5th", "6th"][:len(orders)]
+    assert q["status"] == ("guide" if reads else "guide_none")
+    if v.guide_tips:
+        assert reads and len(reads) <= 10
+
+
+def test_offense_display_lists_macro_name_not_its_steps(books):
+    """t531u: a named macro shows once by name; its steps are not listed; other steps are, as player: action."""
+    from cfb_coach.madden.scheme import display as dp
+    checked = 0
+    for v in mo.catalog().variants:
+        d = mo.display(v)
+        block = dp.block_text(d)
+        marked = [a for a in v.source.adjustments if a.get("macro_marked")]
+        if marked and mo.macro_name(v):
+            checked += 1
+            assert d["macro"] == mo.macro_name(v) and block.startswith(f"MACRO: {d['macro']}")
+            for a in marked:
+                assert dp.step_line(a.get("target"), a.get("action"), a.get("guide_text")) not in d["lines"]
+        assert "MACRO\n" not in block and " MACRO" not in "\n".join(d["lines"])
+        assert "[cfb_" not in block and "unlabeled" not in block
+        for line in d["lines"]:             # every listed step is one of the book's own steps
+            assert any(line == dp.step_line(a.get("target"), a.get("action"), a.get("guide_text"))
+                       for a in v.source.adjustments), line
+    assert checked > 50
+
+
+def test_reads_are_short_ordered_lines_from_the_guide():
+    from cfb_coach.madden.scheme import display as dp
+    tip = ("First read is the Drag- hit him early if it's there. Check the flat next, then work to the Corner Route "
+           "on the left if that intermediate sideline clears. The Return Route is your last look, but don't force it."
+           "\nRedzone 10 20 Inside Own 10 Short Ya")
+    rows = dp.reads_display(tip, ("Cover 3",))
+    assert [r["order"] for r in rows] == ["1st", "2nd", "3rd", "Last", "Beats"]
+    assert rows[0]["text"] == "Drag — hit him early if it's there"
+    assert rows[-1]["text"] == "Cover 3"
+    assert dp.reads_display(None, ()) == []
+
+
+def test_madden_field_zone_gate_on_cfb_book(books):
+    cat = mo.catalog()
+    inside = mo.legal_set(cat, 95)
+    assert inside and all(v.field_zone in ("red_zone", "any_incl_inside_10") for v in inside)
+    assert {v.play_family for v in inside} == {"run", "pass"}     # goal-to-go keeps tagged runs/RPOs
+    outside = mo.legal_set(cat, 40)
+    assert all(v.field_zone in ("any", "any_incl_inside_10") for v in outside)
+    band = mo.legal_set(cat, 85)
+    assert any(v.field_zone == "red_zone" for v in band) and any(v.field_zone == "any" for v in band)
+
+
+# ------------------------------------------------------------------ parity: same decisions as Madden
+
+def _ranked(raw, *, recent=()):
+    from cfb_coach.madden.scheme import beliefs as bl
+    sit = _s(raw)
+    cat = mo.catalog()
+    legal = mo.legal_set(cat, sit.yardline)
+    return sit, cat, mo.score(cat, legal, down=sit.down, distance=sit.distance, yardline=sit.yardline,
+                              belief=bl.combine({}, 0.1, 0, "none", []), recent_calls=list(recent),
+                              game_calls=list(recent))
+
+
+@pytest.mark.parametrize("raw", ["1&10 my 25", "2&7 my 40", "3&2 opp 45", "3&9 opp 35", "rz 1&10 opp 15",
+                                 "2&5 opp 6", "3&12 my 30 score 10-17 q4", "2&4 opp 7 score 10-17 q4",
+                                 "2&6 opp 40 score 24-14 q4"])
+def test_cfb_pick_is_the_madden_pick_mixed(raw, tmp_path):
+    """CFB selection = Madden ``pick_mixed`` (run-pass draw, near-best draw, sibling mix, trailing late) on the
+    CFB candidates, with the Madden seed format. Same input -> same variant."""
+    from cfb_coach.madden.scheme import coordinator as mc
+    db = _db(tmp_path)
+    try:
+        sit, cat, _ = _ranked(raw)
+        call, ranked = mo.select(sit, "cfb27civ_t", db)
+        seed = f"g1|0|{sit.down}|{sit.distance}|{sit.yardline}"
+        top, mix = mc.pick_mixed(ranked, seed, down=sit.down, distance=sit.distance, yardline=sit.yardline,
+                                 recent_families=[], trail=mc.trailing_late(sit))
+        assert call.scheme_variant["variant_id"] == top.variant.variant_id
+        assert call.scheme_variant["mix"]["family_gate"] == mix["family_gate"]
     finally:
         db.close()
 
 
-def test_opponent_profile_counts_only_that_opponent(tmp_path):
-    from cfb_coach.db import CoachDB
+def test_run_pass_mix_uses_madden_prior_and_trailing_late_rules():
+    from cfb_coach.madden.scheme import coordinator as mc
+    _, _, r = _ranked("3&12 my 30 score 10-17 q4")
+    p, info = mc.run_probability(r, down=3, distance=12, trail=mc.trailing_late(_s("3&12 my 30 score 10-17 q4")))
+    assert p == 0.0 and "pass" in info["trailing_late"]["rule"]               # Madden t370u: pass only
+    _, _, r = _ranked("2&6 opp 40")
+    neutral, _ = mc.run_probability(r, down=2, distance=6)
+    lead, _ = mc.run_probability(r, down=2, distance=6, trail=mc.trailing_late(_s("2&6 opp 40 score 24-14 q4")))
+    assert neutral == lead                                                     # Madden has no lead lean
+    _, _, r = _ranked("3&2 opp 45")
+    short, _ = mc.run_probability(r, down=3, distance=2)
+    _, _, r = _ranked("3&9 opp 35")
+    long_, _ = mc.run_probability(r, down=3, distance=9)
+    assert short > long_                                                       # Madden down x distance prior
 
-    db = CoachDB(tmp_path / "p.db")
+
+def test_bomb_tag_is_not_a_situation_and_repeat_penalty_is_madden(books):
+    from cfb_coach.madden.scheme import coordinator as mc
+    _, _, r = _ranked("1&10 my 25")
+    for s_ in r:
+        if "Bomb Plays" in s_.variant.expert_situation_tags:
+            assert "Bomb Plays" not in s_.parts["guide_situation_hits"]
+    vid = r[0].variant.variant_id
+    _, _, r2 = _ranked("1&10 my 25", recent=[vid])
+    again = next(x for x in r2 if x.variant.variant_id == vid)
+    assert again.parts["repeat_penalty"] == pytest.approx(mc.repeat_penalty(vid, [vid], {vid: 1}))
+
+
+def test_coverage_beater_uses_madden_belief_gate(tmp_path):
+    """Cover 3 seen over and over this game -> CFB guide 'vs Cover 3' plays get the Madden beater term."""
+    db = _db(tmp_path)
     try:
-        for oid in ("cfb27civ_a", "cfb27civ_b"):
-            ensure_opponent(db, oid, oid)
-        for i in range(5):
-            db.conn.execute("INSERT INTO snaps (ts, opponent_id, side, down, distance, concept_seen) VALUES (?,?,?,?,?,?)",
-                            ("t", "cfb27civ_a", "defense", 3, 1, "inside zone"))
-        db.conn.execute("INSERT INTO snaps (ts, opponent_id, side, down, distance, concept_seen) VALUES (?,?,?,?,?,?)",
-                        ("t", "cfb27civ_b", "defense", 3, 1, "mesh"))
+        for i in range(6):
+            db.conn.execute("INSERT INTO snaps (ts, opponent_id, side, down, distance, coverage_seen, result, session_id)"
+                            " VALUES (?,?,?,?,?,?,?,?)", ("t", "cfb27civ_t", "offense", 1, 10, "Cover 3", "+3", "g1"))
         db.conn.commit()
-        pa = opponent_profile(db, "cfb27civ_a", _sit("3&1"))
-        pb = opponent_profile(db, "cfb27civ_b", _sit("3&1"))
-        assert pa["n_bucket"] == 5 and pa["run_rate_bucket"] == 1.0
-        assert pb["n_bucket"] == 1 and pb["run_rate_bucket"] == 0.0
+        sit = _s("2&8 my 40")
+        call, ranked = mo.select(sit, "cfb27civ_t", db)
+        c3 = [x for x in ranked if "Cover 3" in x.variant.expert_coverage_tags]
+        other = [x for x in ranked if x.variant.expert_coverage_tags and "Cover 3" not in x.variant.expert_coverage_tags]
+        assert c3 and other and min(x.parts["beater"] for x in c3) > max(x.parts["beater"] for x in other)
+    finally:
+        db.close()
+
+
+def test_cfb_belief_ignores_madden_games(tmp_path):
+    db = _db(tmp_path)
+    try:
+        for i in range(8):
+            db.conn.execute("INSERT INTO snaps (ts, opponent_id, side, down, distance, coverage_seen, result, session_id)"
+                            " VALUES (?,?,?,?,?,?,?,?)", ("t", "dillon", "offense", 1, 10, "Cover 2", "+3", "m1"))
+        db.conn.commit()
+        b = mo.belief_for(db.conn, _s("1&10"), "cfb27civ_t")
+        assert b.n_history == 0
+    finally:
+        db.close()
+
+
+def test_defense_uses_madden_outcome_model_same_loss_for_same_structure():
+    """A CFB coverage and a Madden coverage with the same structure get the same expected defensive loss."""
+    from cfb_coach.madden.ravens_defense import catalog as rc
+    from cfb_coach.madden.ravens_defense import coordinator as rcoord
+    from cfb_coach.madden.ravens_defense import opponent as op
+    cfb = mdf.catalog()
+    mad = rc.load()
+    cfb_c2 = cfb.by_id()["cfb_match_cover2"]
+    mad_c2 = mad.by_id()["match_cover2"]
+    assert cfb_c2.structure["dk_key"] == mad_c2.structure["dk_key"] == "dk:cover_2_match"
+    belief = [1.0 / 8] * 8
+    ctx = op.context_tokens(3, 8, 62)
+    lc = rcoord.prior_only_model(cfb).outcome.score(cfb_c2, belief, ctx)["defensive_loss"]
+    lm = rcoord.prior_only_model(mad).outcome.score(mad_c2, belief, ctx)["defensive_loss"]
+    assert lc == pytest.approx(lm, abs=1e-9)
+
+
+# ------------------------------------------------------------------ defense: book only, always with adjustments
+
+def test_every_defensive_call_has_adjustments_for_every_look(books):
+    for c in books.defense:
+        for look in LOOKS:
+            lines = mdf.adjustment_lines(c, look, books)
+            assert lines and all(x.strip() for x in lines)
+
+
+def test_defense_adjustments_are_sourced(books):
+    guide = set()
+    for c in books.defense:
+        guide |= {a["guide_text"] for a in c.adjustments}
+        for x in c.adjustments_by_look:
+            guide |= {a["guide_text"] for a in x["adjustments"]}
+    for c in books.defense:
+        for look in LOOKS:
+            for line in mdf.adjustment_lines(c, look, books):
+                body = line.split(": ", 1)[1] if line.startswith("vs ") and ": " in line else line
+                assert (body.strip() in guide or line.startswith(("Select Macro: ", "Base: ", "Optional: ", "no card vs "))
+                        or "(Madden guide): user " in line), line
+
+
+def test_defense_macro_steps_collapse_to_the_macro_name(books):
+    """t531u: on defense too, a macro is shown by name only — its [MACRO] steps are not listed."""
+    from cfb_coach.madden.scheme import display as dp
+    for c in books.defense:
+        d = dp.defense_display(mdf.adjustment_lines(c, None, books), mdf._macro_id(c), c.user)
+        block = dp.block_text(d)
+        if c.macros:
+            assert block.startswith("MACRO: " + " / ".join(c.macros))
+            assert "[MACRO]" not in block and not any(a["guide_text"] in block for a in c.adjustments
+                                                      if a.get("macro_marked"))
+        assert block.strip()
+
+
+def test_live_defensive_calls_are_madden_cards_with_adjustments(books, tmp_path):
+    ids = {c.call_id for c in books.defense}
+    db = _db(tmp_path)
+    try:
+        ensure_opponent(db, "cfb27civ_t", "T")
+        s = CivilSchemeSession(db, "cfb27civ_t")
+        for i, raw in enumerate(SITS):
+            sit = _s(raw, side="defense")
+            sit.extras["snap_seq"] = i + 1
+            call = s(sit)
+            rd = call.ravens_defense
+            assert rd["status"] == "CALL" and rd["candidate"]["call_id"] in ids
+            assert call.call_label == "RAVENS_DEFENSE_ML"
+            card = rd["card"]
+            assert card[0].startswith("PLAY: 4-2-5 ") and card[1].startswith("USER: ")
+            assert "ADJUSTMENTS:" in card and len(rd["adjustment_lines"]) >= 1
+            assert rd["outcome_model_status"] == "UNTRAINED_PRIOR_ONLY"
+    finally:
+        db.close()
+
+
+def test_run_check_is_3_high_run_d_not_6_1(books):
+    c = books.defense_by_id("h3_run_d")
+    lines = mdf.adjustment_lines(c, None, books)
+    assert any(x.startswith("Base: 3 Double Cloud + Macro: 3 High DBL Cloud") for x in lines)
+    assert mdf._macro_id(c) == "3 High Run D" and not any("6-1" in x for x in lines)
+    assert mdf.catalog().by_id()["h3_run_d"].base_play == "3 Double Cloud"
+
+
+def test_rpo_and_qb_run_looks_pick_their_cards(tmp_path):
+    db = _db(tmp_path)
+    try:
+        s = CivilSchemeSession(db, "cfb27civ_t")
+        assert s(_s("2&5 rpo", side="defense")).ravens_defense["candidate"]["call_id"] == "h3_upd_rpo_d"
+        assert s(_s("1&10 qb run", side="defense")).ravens_defense["candidate"]["call_id"] == "h3_upd_qb_rpo_d"
+        plain = s(_s("1&10 opp 40", side="defense")).ravens_defense["candidate"]["call_id"]
+        assert plain not in ("h3_upd_rpo_d", "h3_upd_qb_rpo_d")
+    finally:
+        db.close()
+
+
+def test_cfb_guide_card_used_for_matching_look(books):
+    c = books.defense_by_id("cfb_match_quarters")
+    lines = mdf.adjustment_lines(c, "bunch", books)
+    assert any(x.startswith("vs Bunch: ") for x in lines)
+    tr = mdf.adjustment_lines(c, "trips", books)
+    assert any(x.startswith("vs trips (Madden guide): user ") for x in tr)
+
+
+def test_defense_never_repeats_last_call_when_another_is_in_band(tmp_path):
+    db = _db(tmp_path)
+    try:
+        s = CivilSchemeSession(db, "cfb27civ_t")
+        prev = None
+        for i in range(8):
+            sit = _s("1&10 opp 40", side="defense")
+            sit.extras["snap_seq"] = i + 1
+            rd = s(sit).ravens_defense
+            cid = rd["candidate"]["call_id"]
+            if prev and len((rd.get("mixed") or {}).get("in_band") or []) > 1:
+                assert cid != prev
+            prev = cid
+    finally:
+        db.close()
+
+
+# ------------------------------------------------------------------ CPU vs human, logging
+
+def test_cpu_offense_only_by_default_and_logged_apart(tmp_path):
+    db = _db(tmp_path)
+    try:
+        cpu = CivilSchemeSession(db, opponent_id_for("cpu"))
+        assert cpu.game_type == "cpu" and not cpu.defense_on
+        assert cpu(_s("2&7 d", "defense")).side == "offense"
+        assert CivilSchemeSession(db, "cpu", cpu_defense=True).defense_on
+        oid = opponent_id_for("Wake Forest")
+        assert oid == "cfb27civ_wake_forest"
+        ensure_opponent(db, oid, "Wake Forest")
+        hum = CivilSchemeSession(db, oid)
+        assert hum.game_type == "human" and hum.defense_on
+        assert hum(_s("2&7 d", "defense")).side == "defense"
+        rows = db.conn.execute("SELECT game_type, opponent_id, side, session_id FROM cfb27_civil_calls").fetchall()
+        assert {(r["game_type"], r["opponent_id"]) for r in rows} == {("cpu", "cpu"), ("human", oid)}
+        assert all(r["session_id"] == "g1" for r in rows)
     finally:
         db.close()
 
 
 # ------------------------------------------------------------------ CLI + live screen
 
-def test_cli_once_prints_banner_and_call(tmp_path, capsys):
+def test_cli_once_prints_banner_and_madden_call(tmp_path, capsys):
     from cfb_coach.cli import main
 
     rc = main(["play", "--game", "cfb27", "-o", "Wake Forest", "--civil-scheme-only", "--db", str(tmp_path / "x.db"),
@@ -343,7 +519,8 @@ def test_cli_once_prints_banner_and_call(tmp_path, capsys):
     assert rc == 0
     assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "60 formations, 177 plays, 249 variants" in out
     assert "DEFENSE BOOK: 4-2-5 Zone Pressure" in out and "CODE: " in out
-    assert "OFFENSE — " in out and "SETUP / ADJUSTMENTS" in out and "READS" in out
+    assert "OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY" in out
+    assert "PLAY: " in out and "VARIATION: " in out and "ADJUSTMENTS (all, in order):" in out and "LABEL: CIVIL_SCHEME_ONLY" in out
     assert "Team: Utah" in out
 
 
@@ -353,7 +530,7 @@ def test_cli_dynasty_alias_and_team_flag(tmp_path, capsys):
     rc = main(["play", "-o", "cpu", "--dynasty", "utah", "--team", "Wake Forest", "--db", str(tmp_path / "y.db"),
                "--once", "1&10 d"])
     out = capsys.readouterr().out
-    assert rc == 0 and "Team: Wake Forest (--team)" in out and "DEFENSE: OFF" in out and "OFFENSE — " in out
+    assert rc == 0 and "Team: Wake Forest (--team)" in out and "DEFENSE: OFF" in out and "PLAY: " in out
 
 
 def test_madden_civil_flag_still_sets_madden_mode(monkeypatch):
@@ -370,91 +547,101 @@ def test_madden_civil_flag_still_sets_madden_mode(monkeypatch):
     assert ENV_MODE not in os.environ
 
 
-def test_live_page_shows_guide_reads_panel(tmp_path):
-    from cfb_coach.db import CoachDB
-    from cfb_coach.live_server import LivePlayController, render_live_html
+def _cfb_ctrl(db, oid="cfb27civ_t"):
+    from cfb_coach.cfb_scheme.cli import book_info
+    from cfb_coach.live_server import LivePlayController
+    ensure_opponent(db, oid, "T")
+    sess = CivilSchemeSession(db, oid)
+    ctrl = LivePlayController(db=db, opponent_id=oid, make_call=sess, parse_situation=parse_situation,
+                              learn_summary=lambda: "", brand="CFB 27 Dynasty · civil book", dynasty="civil",
+                              enable_execution_verify=True, standing_execution_attestation=True,
+                              standing_defense_attestation=True, layout="madden",
+                              book_info=lambda: book_info(bk.load(), cpu=False, team="Utah"))
+    ctrl.start()
+    return ctrl
 
-    db = CoachDB(tmp_path / "h.db")
+
+def _skeleton(page):
+    """Page structure without the call text: tags with id/class, plus the CSS and JS."""
+    import re
+    page = page.split("<title>", 1)[0] + page.split("</title>", 1)[1]
+    page = re.sub(r'<h1 class="sr-only">[^<]*</h1>', "", page)
+    page = re.sub(r'(id="(call|call-variation|dyn|heard)"[^>]*>)[^<]*<', r"\1<", page)
+    page = re.sub(r"const (OPP|BRAND|PLAY_CMD)[^\n]*\n", "", page)
+    return re.findall(r'<[a-z0-9]+[^>]*(?:id|class)="[^"]*"[^>]*>', page), page.split("<style>", 1)[1].split("</style>", 1)[0]
+
+
+def test_live_page_is_the_madden_page(tmp_path):
+    """Same layout, sections, CSS and controls as the Madden live page; only the book content differs."""
+    from cfb_coach.live_server import LivePlayController, render_live_html
+    db = _db(tmp_path)
     try:
-        sess = CivilSchemeSession(db, "cfb27civ_t", rng=random.Random(3))
-        ctrl = LivePlayController(db=db, opponent_id="cfb27civ_t", make_call=sess, parse_situation=parse_situation,
-                                  learn_summary=lambda: "", brand="CFB Coach · civil book", dynasty="civil")
-        html = render_live_html(ctrl)
-        assert 'id="qb-reads"' in html
-        ctrl.last_call = sess(_sit("3&8 opp 40"))
-        q = ctrl._qb_reads_state()
-        assert q["status"] in ("guide", "guide_none")
-        st = json.dumps(ctrl.state())
-        assert "qb_reads" in st
-        plain = LivePlayController(db=db, opponent_id="x", make_call=sess, parse_situation=parse_situation,
-                                   learn_summary=lambda: "", brand="CFB Coach")
-        assert 'id="qb-reads"' not in render_live_html(plain)
+        ctrl = _cfb_ctrl(db)
+        assert ctrl.madden_ui
+        ctrl.call_only("3&8 opp 40")
+        call = ctrl.last_call
+        mad = LivePlayController(db=db, opponent_id="cfb27civ_t", make_call=lambda s, **k: call,
+                                 parse_situation=parse_situation, learn_summary=lambda: "",
+                                 brand="Madden 27 Franchise", enable_execution_verify=True,
+                                 standing_execution_attestation=True)
+        mad.last_call, mad.call_text = call, ctrl.call_text
+        a_tags, a_css = _skeleton(render_live_html(ctrl))
+        b_tags, b_css = _skeleton(render_live_html(mad))
+        assert a_css == b_css
+        assert [t for t in a_tags if "book" not in t] == [t for t in b_tags if "book" not in t]
     finally:
         db.close()
 
 
-def test_live_page_play_call_is_big_blue_details_are_small(tmp_path):
-    """Only the OFFENSE/DEFENSE play-call line is huge blue; adjustments and reads are normal text."""
+def test_live_page_shows_play_big_and_variation_block_like_madden(tmp_path):
     import html as _html
 
-    from cfb_coach.db import CoachDB
-    from cfb_coach.live_server import (
-        LivePlayController, _call_main, _call_variation, _split_live_call_text, render_live_html,
-    )
-
-    sample = (
-        "OFFENSE — Gun Normal Y Off: RPO Alert QB Power\n"
-        "VARIATION: unlabeled variant 2 [cfb_gunnormalyoff__rpoalertqbpower__2]\n"
-        "SETUP / ADJUSTMENTS (guide, in order):\n"
-        "  1) Snap The Ball\n"
-        "READS — GUIDE TEXT (Civil.GG, verbatim — not verified in game):\n"
-        "  read the end\n"
-        "WHY: bomb play when we need chunk yards"
-    )
-    main, rest = _split_live_call_text(sample)
-    assert main == "OFFENSE — Gun Normal Y Off: RPO Alert QB Power"
-    assert "VARIATION:" in rest and "SETUP / ADJUSTMENTS" in rest
-    assert "READS —" in rest and "chunk yards" in rest
-    assert "OFFENSE —" not in rest
-
-    db = CoachDB(tmp_path / "style.db")
+    from cfb_coach.live_server import _call_main, _call_variation, render_live_html
+    db = _db(tmp_path)
     try:
-        sess = CivilSchemeSession(db, "cfb27civ_t", rng=random.Random(3))
-        ctrl = LivePlayController(
-            db=db, opponent_id="cfb27civ_t", make_call=sess, parse_situation=parse_situation,
-            learn_summary=lambda: "", brand="CFB Coach · civil book", dynasty="civil",
-        )
-        call = sess(_sit("1&10 my 25"))
-        ctrl.last_call, ctrl.call_text = call, call.format()
-        page = render_live_html(ctrl)
+        ctrl = _cfb_ctrl(db)
+        ctrl.call_only("1&10 my 25")
+        sv = ctrl.last_call.scheme_variant
+        from cfb_coach.madden.scheme import display as dp
+        tag = dp.short_variant(sv["variant_name"], sv["base_play"])
         main = _call_main(ctrl)
-        details = _call_variation(ctrl)
-        assert main.startswith("OFFENSE — ")
-        assert "VARIATION:" not in main and "SETUP / ADJUSTMENTS" not in main
-        assert "READS" not in main and "WHY:" not in main
-        assert "VARIATION:" in details and "SETUP / ADJUSTMENTS" in details
-        call_box = page.split('<div class="call" id="call">', 1)[1].split("</div>", 1)[0]
-        assert call_box == _html.escape(main)
-        assert "VARIATION:" not in call_box
-        var_open = page.split('<div class="call-details" id="call-variation">', 1)[1]
-        var_box = var_open.split("</div>", 1)[0]
-        assert "VARIATION:" in var_box and "SETUP / ADJUSTMENTS" in var_box
-        assert ".call-details" in page and "font-size: 1rem; font-weight: 400" in page
-        assert "font-size: 1.25rem; font-weight: 700" not in page
-        assert "function splitLiveCall" in page
-        assert '$("call").textContent = parts.main' in page
+        assert main == f"{ctrl.last_call.formation} — {ctrl.last_call.play}" + (f" · {tag}" if tag else "")
+        assert "[" not in main and "unlabeled" not in main
+        page = render_live_html(ctrl)
+        assert f'id="call" aria-live="polite">{_html.escape(main)}</div>' in page
+        det = _call_variation(ctrl)
+        assert det == dp.block_text(sv["display"])
+        assert "VARIATION:" not in det and "ADJUSTMENTS:" not in det
+        q = ctrl._qb_reads_state()
+        assert q["status"] in ("guide", "guide_none")
+        assert ".call-details" in page and 'id="qb-reads"' in page
+        # defense: same terse block as Madden (MACRO / USER / numbered steps), no source/boilerplate lines
+        ctrl.call_only("3&8 my 40 trips", side="defense")
+        dmain, ddet = _call_main(ctrl), _call_variation(ctrl)
+        assert dmain.startswith("4-2-5 ")
+        assert ddet and "ADJ SOURCE" not in ddet and "UNVERIFIED" not in ddet and "[MACRO]" not in ddet
+    finally:
+        db.close()
 
-        # Defense: play-call line big, adjustments small.
-        dcall = sess(_sit("1&10 my 25", side="defense"))
-        ctrl.last_call, ctrl.call_text = dcall, dcall.format()
-        dmain, drest = _call_main(ctrl), _call_variation(ctrl)
-        assert dmain.startswith("DEFENSE — ")
-        assert "ADJUSTMENTS" not in dmain
-        assert "ADJUSTMENTS" in drest
-        dpage = render_live_html(ctrl)
-        dbox = dpage.split('<div class="call" id="call">', 1)[1].split("</div>", 1)[0]
-        assert dbox == _html.escape(dmain)
-        assert "ADJUSTMENTS" not in dbox
-        assert "ADJUSTMENTS" in dpage.split('<div class="call-details" id="call-variation">', 1)[1]
+
+def test_live_flow_logs_snaps_with_recommended_variant_and_variety(tmp_path):
+    """Outcome logging, auto-advance and variety read this session's snaps, exactly like Madden."""
+    db = _db(tmp_path)
+    try:
+        ctrl = _cfb_ctrl(db)
+        ctrl.call_only("1&10 my 25")
+        for out, nxt in (("+4", "2&6 my 29"), ("+7", "1&10 my 36"), ("incomplete", "2&10 my 36"),
+                         ("+3", "3&7 my 39"), ("+12", "1&10 opp 49")):
+            r = ctrl.result_and_call(outcome=out, sit_raw=nxt)
+            assert r["ok"], r
+        rows = db.conn.execute("SELECT recommended_adjustment_id, executed_status, session_id FROM snaps "
+                               "ORDER BY id").fetchall()
+        assert len(rows) == 5
+        assert all(str(r[0]).startswith("scheme:cfb_") and r[1] == "identified" and r[2] == ctrl.session_id
+                   for r in rows)
+        from cfb_coach.madden.scheme import coordinator as mc
+        assert len(mc.recent_calls(db.conn, ctrl.session_id)) == 5
+        r = ctrl.undo_last()
+        assert db.conn.execute("SELECT COUNT(*) FROM snaps").fetchone()[0] == 4
     finally:
         db.close()

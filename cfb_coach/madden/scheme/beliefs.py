@@ -222,7 +222,7 @@ def annotate_rows(rows: Sequence[Mapping[str, Any]], game_order: Mapping[str, in
 
 
 def live_belief(conn: Any, *, session_id: str | None, opponent_id: str, opponent_type: str,
-                presnap_look: str | None = None) -> Belief:
+                presnap_look: str | None = None, opponent_filter: Any = None) -> Belief:
     """Read-only SELECTs. Earlier games = every other session; same game = closed snaps of ``session_id``.
 
     ``presnap_look``: this snap's own live pre-snap coverage read, counted once as the most recent observation."""
@@ -234,6 +234,8 @@ def live_belief(conn: Any, *, session_id: str | None, opponent_id: str, opponent
     same: list[tuple[str, Any]] = []
     for sid, opp, cov, _res, _side, _id in rows:
         sid = str(sid or "")
+        if opponent_filter is not None and not opponent_filter(str(opp or "")):
+            continue                       # CFB 27 civil: only that game's own history (Madden default: None)
         lab = _label(cov)
         if session_id and sid == session_id:
             same.insert(0, (lab, cov))

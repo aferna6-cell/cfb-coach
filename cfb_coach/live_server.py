@@ -71,34 +71,41 @@ def _variation_from_call_text(text: str | None) -> str | None:
 
 
 def _scheme_variation(call: Any) -> dict[str, Any] | None:
-    """The civil_scheme_only variation shown next to the play name in the HTML page (owner t338u).
+    """The civil-book variation shown under the big blue call (owner t338u, t530u, t531u).
 
-    For a Patriots 6-1 / Nickel civil-defense call, this is the sourced pre-snap
-    adjustment checklist (owner t477u) so the compact live UI is not just formation + play.
+    Same terse shape for Madden and CFB 27, offense and defense: a short variant tag next to the
+    play, then MACRO (name only, never its steps), USER, and the remaining adjustments one per line.
     """
+    from cfb_coach.madden.scheme import display as dp
     sv = getattr(call, "scheme_variant", None)
     if isinstance(sv, dict) and sv.get("status") == "CALL":
-        adj = list(sv.get("adjustment_lines") or [])
+        disp = sv.get("display") or {"macro": None, "user": None,
+                                     "lines": [dp.clean_step(x) for x in sv.get("adjustment_lines") or []]}
         return {"name": sv.get("variant_name"), "id": sv.get("variant_id"),
-                "label": f"{sv.get('variant_name')} [{sv.get('variant_id')}]",
-                "adjustments": adj or ["none (catalog lists no adjustments: stock play)"]}
+                "label": dp.short_variant(sv.get("variant_name"), sv.get("base_play")) or None,
+                "adjustments": list(disp.get("lines") or []), "block": dp.block_text(disp)}
     rd = getattr(call, "ravens_defense", None)
     if isinstance(rd, dict) and rd.get("status") == "CALL":
         from cfb_coach.madden.ravens_defense import presnap as ps
         payload = rd.get("presnap") or ps.collect(rd)
+        raw = rd.get("candidate_raw") or {}
+        user = rd.get("user") or {}
+        user_txt = user.get("user") if user.get("status") == "LIVE_VALID" else raw.get("suggested_user")
+        macro = rd.get("macro_display")
+        disp = dp.defense_display(list(payload.get("lines") or []), macro, user_txt)
         label = ps.variation_label(rd)
+        if label and ((macro and dp.clean_step(label) == dp.clean_step(macro))
+                      or "_" in label or label == "civil defense" or (label.startswith("base") and label.islower())):
+            label = None                               # package ids / "base coverage" say nothing new
         return {"name": label, "id": (rd.get("candidate") or {}).get("call_id"),
-                "label": label, "adjustments": list(payload.get("lines") or []),
-                "block": ps.variation_block(rd, payload)}
+                "label": label, "adjustments": disp["lines"], "block": dp.block_text(disp)}
     return None
 
 
 def _variation_block(v: dict[str, Any] | None) -> str:
     if not v:
         return ""
-    if v.get("block"):
-        return str(v["block"])
-    return "VARIATION: " + v["label"] + "\nADJUSTMENTS:\n" + "\n".join(v["adjustments"])
+    return str(v.get("block") or "")
 
 
 _RAW_DOWN = re.compile(
@@ -197,6 +204,13 @@ class LivePlayController:
     # Durable HTTP idempotency: request_key -> last response (also persisted in DB).
     _idempotency_mem: dict[str, dict[str, Any]] = field(default_factory=dict)
     pending_opp_look: str | None = None
+    # "madden": the Madden live page and flow (layout, call display, verify, logging hooks). Madden brands
+    # always get it; the CFB 27 civil dynasty opts in (Aidan t526u: "exactly like the madden model").
+    layout: str = ""
+
+    @property
+    def madden_ui(self) -> bool:
+        return self.layout == "madden" or str(self.brand).lower().startswith("madden")
 
     def book_state(self) -> dict[str, Any] | None:
         if self.book_info is None:
@@ -230,7 +244,7 @@ class LivePlayController:
             arm_session_exit(self.db, self.session_id)
         except Exception:  # noqa: BLE001 — live play still runs if the handler cannot arm
             pass
-        if str(self.brand).lower().startswith("madden"):
+        if self.madden_ui:
             try:
                 from cfb_coach.madden.model.call_outcome_log import record_session_run_config
 
@@ -810,7 +824,7 @@ class LivePlayController:
             applied_recommended_macro=(
                 True if ravens_attested else
                 applied_recommended_action
-                if str(self.brand).lower().startswith("madden") else None
+                if self.madden_ui else None
             ),
             verify_touched=verify_touched,
         )
@@ -1307,7 +1321,7 @@ class LivePlayController:
                 )
             )
             diag_txt = ""
-            if str(self.brand).lower().startswith("madden"):
+            if self.madden_ui:
                 try:
                     from cfb_coach.madden.model.postgame_diagnostics import (
                         format_diagnostics,
@@ -1407,7 +1421,7 @@ def _esc(s: Any) -> str:
 
 
 def render_live_html(ctrl: LivePlayController) -> str:
-    compact_madden = str(ctrl.brand).lower().startswith("madden")
+    compact_madden = ctrl.madden_ui
     civil_book = "civil book" in str(ctrl.brand).lower()
     brand = _esc(ctrl.brand)
     sc = ctrl.live_score
@@ -1495,7 +1509,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
   <div class="heard" id="heard"{' hidden' if compact_madden else ''}>vs {_esc(ctrl.opponent_id)}</div>
   <div class="call" id="call"{' aria-live="polite"' if compact_madden else ''}>{_esc(_call_main(ctrl))}</div>
   <div class="call-details" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
-  {'<section id="qb-reads" class="qbreads" aria-live="polite"><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
+  {'<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
   {_macro_box_html(None if compact_madden else ctrl.macro_state())}
   {"""<div id="offense-action-now" class="action-now" hidden></div>
   <div id="conditional-action-now" class="action-now" hidden></div>
@@ -1675,10 +1689,11 @@ function renderQbReads(q) {{
   if (!box) return;
   const list = $("qb-reads-list");
   list.textContent = "";
-  box.hidden = !q;
-  $("qb-reads-label").textContent = q ? "QB READS \u00b7 " + q.label : "";
-  $("qb-reads-note").textContent = q ? ((q.reads && q.reads.length ? (q.basis || "") : (q.note || ""))) : "";
-  if (!q) return;
+  const hasReads = !!(q && q.reads && q.reads.length);
+  box.hidden = !hasReads;
+  $("qb-reads-label").textContent = hasReads ? "READS" + (q.label ? " \u00b7 " + q.label : "") : "";
+  $("qb-reads-note").textContent = hasReads ? (q.basis || "") : "";
+  if (!hasReads) return;
   (q.reads || []).forEach(r => {{
     const li = document.createElement("li");
     const b = document.createElement("b");
@@ -1751,8 +1766,10 @@ function renderState(st) {{
   const actionNow = $("offense-action-now");
   const actionPanel = $("offense-action-panel");
   const actionConfirmRow = $("action-confirm-row");
+  // The civil-book adjustments are already listed under the call: no second "set by hand" box.
+  const shownInBlock = !!(st.pending_recommendation && st.pending_recommendation.variation_block);
   if (actionNow) {{
-    actionNow.hidden = !act;
+    actionNow.hidden = !act || shownInBlock;
     actionNow.textContent = act ? (act.buttons || act.label || "") : "";
   }}
   // This is an optional IF-look note, not a recommendation to attest as executed.
@@ -1766,7 +1783,7 @@ function renderState(st) {{
       : "";
   }}
   if (actionPanel) {{
-    actionPanel.hidden = !act;
+    actionPanel.hidden = !act || shownInBlock;
     if (act) {{
       $("offense-action-label").textContent = act.label || act.id || "";
       $("offense-action-buttons").textContent = act.why || act.buttons || "";
@@ -2240,7 +2257,7 @@ def _split_live_call_text(text: str) -> tuple[str, str]:
 
 def _call_main(ctrl: LivePlayController) -> str:
     """Madden gets formation/play only; CFB shows only the OFFENSE/DEFENSE play-call line."""
-    if not str(ctrl.brand).lower().startswith("madden"):
+    if not ctrl.madden_ui:
         main, _rest = _split_live_call_text(_cfb_pad_text(ctrl))
         return main
     recommendation = ctrl._pending_recommendation()
@@ -2253,7 +2270,7 @@ def _call_main(ctrl: LivePlayController) -> str:
 
 
 def _call_variation(ctrl: LivePlayController) -> str:
-    if not str(ctrl.brand).lower().startswith("madden"):
+    if not ctrl.madden_ui:
         _main, rest = _split_live_call_text(_cfb_pad_text(ctrl))
         return rest
     rec = ctrl._pending_recommendation() or {}
