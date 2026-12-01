@@ -8,9 +8,9 @@
  "name_verified_note": "Every name is name_verified=false until Aidan confirms it in game.",
  "counts": {
   "formations": 60,
-  "plays": 177,
-  "variants": 249,
-  "callable_variants": 249,
+  "plays": 175,
+  "variants": 247,
+  "callable_variants": 247,
   "flagged_not_callable": 0,
   "variants_with_guide_tips": 129
  },
@@ -13987,154 +13987,8 @@
   },
   {
    "formation": "Gun Bunch TE Wk",
-   "play_count": 3,
+   "play_count": 1,
    "plays": [
-    {
-     "play": "Shallow H-Corner",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gunbunchtewk__shallowhcorner__1",
-       "variant_name": "Shallow H Corner 1",
-       "macro_label_visible": true,
-       "formation": "Gun Bunch TE Wk",
-       "base_play": "Shallow H-Corner",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Select : Shallow H Corner 1",
-         "macro_marked": true,
-         "guide_text": "Select MACRO: Shallow H Corner 1"
-        },
-        {
-         "index": 2,
-         "target": null,
-         "action": "Recommended: build this in your Custom Adjustments so your setup is one click",
-         "macro_marked": true,
-         "guide_text": "Recommended: build this MACRO in your Custom Adjustments so your setup is one click"
-        },
-        {
-         "index": 3,
-         "target": null,
-         "action": "HB1 Streak",
-         "macro_marked": false,
-         "guide_text": "HB1 Streak"
-        }
-       ],
-       "guide_setup_text": [
-        "Select MACRO: Shallow H Corner 1",
-        "Recommended: build this MACRO in your Custom Adjustments so your setup is one click",
-        "HB1 Streak"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly",
-        "Everything Beater"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Wyoming Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
-    {
-     "play": "Spacing X-Wheel",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gunbunchtewk__spacingxwheel__1",
-       "variant_name": "Spacing X Wheel 1",
-       "macro_label_visible": true,
-       "formation": "Gun Bunch TE Wk",
-       "base_play": "Spacing X-Wheel",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Select : Spacing X Wheel 1",
-         "macro_marked": true,
-         "guide_text": "Select MACRO: Spacing X Wheel 1"
-        },
-        {
-         "index": 2,
-         "target": null,
-         "action": "Recommended: build this in your Custom Adjustments so your setup is one click",
-         "macro_marked": true,
-         "guide_text": "Recommended: build this MACRO in your Custom Adjustments so your setup is one click"
-        },
-        {
-         "index": 3,
-         "target": null,
-         "action": "WR3 Drag",
-         "macro_marked": false,
-         "guide_text": "WR3 Drag"
-        },
-        {
-         "index": 4,
-         "target": null,
-         "action": "TE1 Streak",
-         "macro_marked": false,
-         "guide_text": "TE1 Streak"
-        },
-        {
-         "index": 5,
-         "target": null,
-         "action": "Block TE (Optional)",
-         "macro_marked": false,
-         "guide_text": "Block TE (Optional)"
-        }
-       ],
-       "guide_setup_text": [
-        "Select MACRO: Spacing X Wheel 1",
-        "Recommended: build this MACRO in your Custom Adjustments so your setup is one click",
-        "WR3 Drag",
-        "TE1 Streak",
-        "Block TE (Optional)"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly",
-        "Everything Beater"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Wyoming Offense"
-       ],
-       "capture_count": 2,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
     {
      "play": "RPO Read Bubble",
      "variant_count": 1,
@@ -15318,5 +15172,21 @@
     "Zone"
    ]
   }
+ },
+ "owner_edits_t542u": {
+  "reason": "Aidan t542u: remove the two Gun Bunch TE Wk plays whose macro steps are not in the book.",
+  "removed_plays": [
+   {
+    "formation": "Gun Bunch TE Wk",
+    "play": "Shallow H-Corner"
+   },
+   {
+    "formation": "Gun Bunch TE Wk",
+    "play": "Spacing X-Wheel"
+   }
+  ],
+  "kept_in_formation": [
+   "RPO Read Bubble"
+  ]
  }
 }

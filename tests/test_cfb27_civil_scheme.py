@@ -48,8 +48,8 @@ def books():
 
 def test_loader_contract_counts(books):
     assert books.formation_count == bk.EXPECTED_FORMATIONS == 60
-    assert books.play_count == bk.EXPECTED_PLAYS == 177
-    assert len(books.variants) == bk.EXPECTED_VARIANTS == 249
+    assert books.play_count == bk.EXPECTED_PLAYS == 175
+    assert len(books.variants) == bk.EXPECTED_VARIANTS == 247
     assert len(books.callable_variants) == bk.EXPECTED_CALLABLE
     assert len(books.defense) == bk.EXPECTED_DEFENSE_CALLS
     assert all(not v.name_verified for v in books.variants)
@@ -82,6 +82,11 @@ REMOVED_FORMATIONS = {
 REMOVED_PLAYS = {
     ("Gun Y Off Trio Close", "Empty MTN Salem"),
     ("Gun Bunch Quads Offset", "Redzone Runs (Redzone Run Game Overview)"),
+}
+# Aidan t542u: drop the two Gun Bunch TE Wk plays whose macro steps are not in the book.
+REMOVED_PLAYS_T542U = {
+    ("Gun Bunch TE Wk", "Shallow H-Corner"),
+    ("Gun Bunch TE Wk", "Spacing X-Wheel"),
 }
 # Previously uncallable (no readable setup); names confirmed, still no invented setups.
 CONFIRMED_NO_SETUP_IDS = {
@@ -134,6 +139,15 @@ def test_t522u_cuts_split_and_confirmations(books):
     hb_zone = [v for v in books.variants if v.formation == "Pistol Bunch TE" and v.base_play == "HB Zone"]
     assert len(hb_zone) == 3
     assert {v.variant_id for v in books.variants if not v.callable} == set()
+
+
+def test_t542u_removes_two_bunch_te_wk_plays_and_keeps_the_formation(books):
+    plays = {(v.formation, v.base_play) for v in books.variants}
+    for pair in REMOVED_PLAYS_T542U:
+        assert pair not in plays
+    te_wk = [v for v in books.variants if v.formation == "Gun Bunch TE Wk"]
+    assert {v.base_play for v in te_wk} == {"RPO Read Bubble"}
+    assert len(te_wk) == 1 and te_wk[0].callable
 
 
 def test_flagged_variants_are_never_callable_and_say_why(books):
@@ -270,11 +284,8 @@ def test_offense_display_lists_each_adjustment_not_the_macro(books):
                 missing.append((v.formation, v.base_play, v.variant_name))
                 assert d.get("missing_macro")
     assert checked > 50
-    # plays whose macro was marked but the book has no expandable steps (reported, not invented)
-    assert {f"{f} — {p}" for f, p, _ in missing} <= {
-        "Gun Bunch TE Wk — Shallow H-Corner",
-        "Gun Bunch TE Wk — Spacing X-Wheel",
-    }
+    # t542u removed the two plays whose macros had no expandable steps
+    assert missing == []
 
 
 def test_offense_display_unit_expands_macro_steps_and_drops_commentary():
@@ -559,7 +570,7 @@ def test_cli_once_prints_banner_and_madden_call(tmp_path, capsys):
                "--once", "3&8 opp 40"])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "60 formations, 177 plays, 249 variants" in out
+    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "60 formations, 175 plays, 247 variants" in out
     assert "DEFENSE BOOK: 4-2-5 Zone Pressure" in out and "CODE: " in out
     assert "OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY" in out
     assert "PLAY: " in out and "VARIATION: " in out and "ADJUSTMENTS (all, in order):" in out and "LABEL: CIVIL_SCHEME_ONLY" in out
