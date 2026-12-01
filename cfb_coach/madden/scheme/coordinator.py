@@ -580,7 +580,7 @@ def variation_text(name: str, vid: str, adj_lines: Sequence[str]) -> str:
 
 
 def _display(v: Any) -> dict[str, Any]:
-    """Live-page adjustment block (t531u): macro name only for macro steps, other steps listed."""
+    """Live-page adjustment block (t541u): every individual offense step, never a macro name."""
     from cfb_coach.madden.scheme import display as dp
     name = (v.raw or {}).get("macro_name") or v.variant_name
     return dp.offense_display([{"target": a.target, "action": a.action, "macro_marked": a.macro_marked}

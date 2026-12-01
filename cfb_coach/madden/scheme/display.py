@@ -2,8 +2,9 @@
 
 Display only: nothing here changes which play or adjustment is called.
 
-* A step that belongs to a macro is never listed: the macro name is shown once instead.
-* Steps outside a macro are listed one per line as ``<player>: <action>``, like the Madden page.
+* Offense lists every individual adjustment as its own short step (t541u). A macro name is never shown;
+  macro-marked steps are expanded to the book's own wording. Steps are never invented.
+* Defense still shows only the macro name to call, not the steps inside it.
 * Reads are a short ordered list built by splitting the guide tip into its sentences / "then" steps.
   Nothing is invented: every read line is a trimmed piece of the guide's own text.
 """
@@ -52,24 +53,42 @@ def is_step(line: str, *, structured: bool) -> bool:
 
 
 def offense_display(steps: Iterable[Mapping[str, Any]], macro_name: str | None) -> dict[str, Any]:
-    """Offense adjustments: one MACRO line (when the steps carry a named macro) + the other steps.
+    """Offense adjustments: each book/guide step listed; never a macro name (t541u).
 
-    ``steps`` are dicts with ``target``, ``action``, ``macro_marked`` and optionally ``guide_text``.
+    Macro-marked steps are expanded to their own wording from the book. ``Select macro`` /
+    ``build this macro`` commentary is dropped, not shown as a step. ``missing_macro`` is
+    the macro's name when it was marked but the book has no expandable steps.
     """
     steps = list(steps)
-    has_macro = bool(macro_name) and any(s.get("macro_marked") for s in steps)
-    macro = clean_step(macro_name) if has_macro else None
+    name = clean_step(macro_name) if macro_name else None
     lines: list[str] = []
+    expanded = 0
+    saw_macro = False
     for s in steps:
-        if has_macro and s.get("macro_marked"):
-            continue
+        if s.get("macro_marked"):
+            saw_macro = True
         structured = bool(s.get("target") and s.get("action"))
         line = step_line(s.get("target"), s.get("action"), s.get("guide_text"))
-        if macro and _redundant_with_macro(line, macro):
+        if _macro_commentary(line, name):
             continue
         if is_step(line, structured=structured) and line not in lines:
             lines.append(line)
-    return {"macro": macro, "user": None, "lines": lines}
+            if s.get("macro_marked"):
+                expanded += 1
+    missing = (name or "unnamed macro") if saw_macro and expanded == 0 else None
+    return {"macro": None, "user": None, "lines": lines, "missing_macro": missing}
+
+
+def _macro_commentary(line: str, macro: str | None = None) -> bool:
+    """True for 'select/build this macro' notes — not an individual adjustment."""
+    if not line:
+        return False
+    low = line.lower()
+    if _SELECT_MACRO.match(line) or low.startswith("recommended: build this"):
+        return True
+    if low.startswith("note:") and ("macro" in low or "set up your" in low):
+        return True
+    return bool(macro) and _redundant_with_macro(line, macro)
 
 
 def _redundant_with_macro(line: str, macro: str) -> bool:
@@ -78,8 +97,8 @@ def _redundant_with_macro(line: str, macro: str) -> bool:
     if m and clean_step(m.group(1)).strip('"').lower() in names:
         return True
     low = line.lower()
-    return low.startswith("recommended: build this macro") or (
-        low.startswith("note:") and "macro" in low and ("left" in low and "right" in low))
+    return low.startswith("recommended: build this") or (
+        low.startswith("note:") and ("macro" in low or "set up your" in low))
 
 
 def defense_display(lines: Sequence[str], macro: str | None, user: str | None) -> dict[str, Any]:

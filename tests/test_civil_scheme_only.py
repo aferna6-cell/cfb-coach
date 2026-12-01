@@ -728,13 +728,14 @@ def test_21_html_live_shows_variation_next_to_play_name(tmp_path, civil_env):
         block = rec["variation_block"]
         assert rec["variation"] == tag and block == dp.block_text(sv["display"])
         assert _html.escape(block) in page and "VARIATION:" not in block
-        # t531u: macro steps collapse to the macro name; every other adjustment is listed
+        # t541u: offense lists each individual adjustment; never a macro name
         d = sv["display"]
+        assert d["macro"] is None and "MACRO:" not in block
         assert all(f"{i}) {line}" in block for i, line in enumerate(d["lines"], 1))
-        if d["macro"]:
-            assert block.startswith(f"MACRO: {d['macro']}")
-        else:
-            assert all(f"{t}: {a}" in block for t, a in sv["adjustments"])
+        for t_, a in sv["adjustments"]:
+            line = dp.step_line(t_, a, "")
+            if line in d["lines"]:
+                assert f"{t_}: {a}" in block or line in block
         assert 'rec.variation ? " · " + rec.variation' in page    # the JS refresh keeps it next to the play
         assert 'r.variation ? " · " + r.variation' in page        # and the snap history rows
         label = f"{sv['variant_name']} [{sv['variant_id']}]"   # the internal game log keeps the id

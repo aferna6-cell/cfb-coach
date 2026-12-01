@@ -233,25 +233,67 @@ def _assert_reads_cut_from_guide(v, q, text):
         assert reads and len(reads) <= 10
 
 
-def test_offense_display_lists_macro_name_not_its_steps(books):
-    """t531u: a named macro shows once by name; its steps are not listed; other steps are, as player: action."""
+def test_offense_display_lists_each_adjustment_not_the_macro(books):
+    """t541u: offense lists every individual book/guide step; never a macro name. Defense is unchanged."""
     from cfb_coach.madden.scheme import display as dp
     checked = 0
+    missing = []
     for v in mo.catalog().variants:
         d = mo.display(v)
         block = dp.block_text(d)
-        marked = [a for a in v.source.adjustments if a.get("macro_marked")]
-        if marked and mo.macro_name(v):
-            checked += 1
-            assert d["macro"] == mo.macro_name(v) and block.startswith(f"MACRO: {d['macro']}")
-            for a in marked:
-                assert dp.step_line(a.get("target"), a.get("action"), a.get("guide_text")) not in d["lines"]
-        assert "MACRO\n" not in block and " MACRO" not in "\n".join(d["lines"])
+        assert d["macro"] is None and "MACRO:" not in block
         assert "[cfb_" not in block and "unlabeled" not in block
+        book_lines = []
+        for a in v.source.adjustments:
+            line = dp.step_line(a.get("target"), a.get("action"), a.get("guide_text"))
+            if dp._macro_commentary(line, mo.macro_name(v)):
+                continue
+            if dp.is_step(line, structured=bool(a.get("target") and a.get("action"))) and line not in book_lines:
+                book_lines.append(line)
+        assert d["lines"] == book_lines
         for line in d["lines"]:             # every listed step is one of the book's own steps
             assert any(line == dp.step_line(a.get("target"), a.get("action"), a.get("guide_text"))
                        for a in v.source.adjustments), line
+        marked = [a for a in v.source.adjustments if a.get("macro_marked")]
+        if marked:
+            checked += 1
+            expanded = [dp.step_line(a.get("target"), a.get("action"), a.get("guide_text"))
+                        for a in marked
+                        if not dp._macro_commentary(
+                            dp.step_line(a.get("target"), a.get("action"), a.get("guide_text")),
+                            mo.macro_name(v))
+                        and dp.is_step(dp.step_line(a.get("target"), a.get("action"), a.get("guide_text")),
+                                       structured=bool(a.get("target") and a.get("action")))]
+            for line in expanded:
+                assert line in d["lines"]
+            if not expanded:
+                missing.append((v.formation, v.base_play, v.variant_name))
+                assert d.get("missing_macro")
     assert checked > 50
+    # plays whose macro was marked but the book has no expandable steps (reported, not invented)
+    assert {f"{f} — {p}" for f, p, _ in missing} <= {
+        "Gun Bunch TE Wk — Shallow H-Corner",
+        "Gun Bunch TE Wk — Spacing X-Wheel",
+    }
+
+
+def test_offense_display_unit_expands_macro_steps_and_drops_commentary():
+    from cfb_coach.madden.scheme import display as dp
+    steps = [
+        {"target": "TE", "action": "Drag", "macro_marked": True, "guide_text": "Drag TE MACRO"},
+        {"target": "HB", "action": "Streak", "macro_marked": True, "guide_text": "Streak HB MACRO"},
+        {"target": None, "action": "Select MACRO: Dagger 2", "macro_marked": True,
+         "guide_text": "Select MACRO: Dagger 2"},
+        {"target": "Outside Bunch WR", "action": "Flat", "macro_marked": False, "guide_text": "Flat Outside Bunch WR"},
+    ]
+    d = dp.offense_display(steps, "Dagger 2")
+    assert d["macro"] is None and d.get("missing_macro") is None
+    assert d["lines"] == ["TE: Drag", "HB: Streak", "Outside Bunch WR: Flat"]
+    assert "MACRO:" not in dp.block_text(d)
+    empty = dp.offense_display(
+        [{"target": None, "action": "Select MACRO: Foo 1", "macro_marked": True, "guide_text": "Select MACRO: Foo 1"}],
+        "Foo 1")
+    assert empty["macro"] is None and empty["lines"] == [] and empty["missing_macro"] == "Foo 1"
 
 
 def test_reads_are_short_ordered_lines_from_the_guide():
