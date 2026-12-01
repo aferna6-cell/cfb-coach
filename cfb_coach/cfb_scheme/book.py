@@ -12,10 +12,11 @@ OFFENSE_FILE = DATA_DIR / "offense_book.json"
 DEFENSE_FILE = DATA_DIR / "defense_book.json"
 
 # Loader contract: counts of the committed books. A change here is a deliberate book change.
-EXPECTED_FORMATIONS = 65
-EXPECTED_PLAYS = 185
-EXPECTED_VARIANTS = 259
-EXPECTED_CALLABLE = 240
+# Contract after Aidan t522u (confirm leftover names, drop cut formations/plays, split Wildcat).
+EXPECTED_FORMATIONS = 60
+EXPECTED_PLAYS = 177
+EXPECTED_VARIANTS = 249
+EXPECTED_CALLABLE = 249
 EXPECTED_DEFENSE_CALLS = 17
 EXPECTED_DEFENSE_FORMATIONS = ("4-2-5 3 High", "4-2-5 Even")
 PLAY_FAMILIES = ("pass", "run", "rpo")

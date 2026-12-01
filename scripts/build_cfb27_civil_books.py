@@ -60,6 +60,127 @@ def field_zone(situations: list[str] | None) -> str:
     return "any"
 
 
+# Aidan t522u: confirm previously uncallable names, drop what he cut, split Wildcat.
+DROP_FORMATIONS = {
+    "Maryland I Close",
+    "Gun Go Go Offset Over",
+    "Gun Go Go Slot Open",
+    "Pistol Strong",
+    "Pistol Bunch 6OL",
+}
+DROP_PLAYS = {
+    ("Gun Y Off Trio Close", "Empty MTN Salem"),
+    ("Gun Bunch Quads Offset", "Redzone Runs (Redzone Run Game Overview)"),
+}
+CONFIRMED_NO_SETUP_NOTE = (
+    "Name confirmed by Aidan t522u. No readable setup in the guide; "
+    "called with no adjustments (none invented)."
+)
+WILDCAT_SPLIT_NOTE = (
+    "Aidan t522u: the Civil.GG 'Blast Zone' card is two separate plays, Blast and Zone. "
+    "Setup and tips are the original card text, shown on both — nothing invented."
+)
+DROPPED_OVERVIEW = {
+    "formation": "Gun Bunch Quads Offset",
+    "play": "Redzone Runs (Redzone Run Game Overview)",
+    "reason": "overview card, not a play — dropped (Aidan confirmed other names; this cannot be called as one play)",
+}
+
+
+def _copy(v: dict) -> dict:
+    return json.loads(json.dumps(v))
+
+
+def split_wildcat_blast_zone(variant: dict) -> list[dict]:
+    plays = []
+    for play, vid in (("Blast", "cfb_wildcatjumbozwk__blast__1"),
+                      ("Zone", "cfb_wildcatjumbozwk__zone__1")):
+        v = _copy(variant)
+        v["variant_id"] = vid
+        v["base_play"] = play
+        v["play_family"] = play_family(play, v.get("badges"))
+        notes = list(v.get("notes") or [])
+        if WILDCAT_SPLIT_NOTE not in notes:
+            notes.append(WILDCAT_SPLIT_NOTE)
+        v["notes"] = notes
+        plays.append({"play": play, "variant_count": 1, "variants": [v]})
+    return plays
+
+
+def apply_t522u(book: dict) -> dict:
+    """Apply Aidan's t522u cuts, Wildcat split, and name confirmations. Does not invent setups."""
+    formations = []
+    confirmed = []
+    for f in book["formations"]:
+        if f["formation"] in DROP_FORMATIONS:
+            continue
+        plays = []
+        for p in f["plays"]:
+            if (f["formation"], p["play"]) in DROP_PLAYS:
+                continue
+            if f["formation"] == "Wildcat Jumbo Z Wk" and p["play"] == "Blast Zone":
+                plays.extend(split_wildcat_blast_zone(p["variants"][0]))
+                continue
+            variants = []
+            for v in p["variants"]:
+                if not v["callable"]:
+                    # Overview cards must be dropped, never promoted to a play.
+                    if "overview" in (v.get("excluded_reason") or "") or re.search(
+                            r"Mini Scheme|Overview", p["play"]):
+                        raise RuntimeError(
+                            f"overview left in book after drops: {f['formation']} {p['play']}"
+                        )
+                    v = _copy(v)
+                    v["callable"] = True
+                    v["excluded_reason"] = None
+                    v["unadjusted_allowed"] = True
+                    v["adjustments"] = []
+                    v["guide_setup_text"] = []
+                    notes = list(v.get("notes") or [])
+                    if CONFIRMED_NO_SETUP_NOTE not in notes:
+                        notes.append(CONFIRMED_NO_SETUP_NOTE)
+                    v["notes"] = notes
+                    confirmed.append(v["variant_id"])
+                variants.append(v)
+            plays.append({"play": p["play"], "variant_count": len(variants), "variants": variants})
+        if plays:
+            formations.append({"formation": f["formation"], "play_count": len(plays), "plays": plays})
+    n_var = n_call = n_flag = n_tips = 0
+    flagged = []
+    for f in formations:
+        for p in f["plays"]:
+            for v in p["variants"]:
+                n_var += 1
+                n_call += int(bool(v["callable"]))
+                if v.get("guide_tips"):
+                    n_tips += 1
+                if not v["callable"]:
+                    n_flag += 1
+                    flagged.append(v["variant_id"])
+    book = {**book, "formations": formations}
+    book["counts"] = {
+        "formations": len(formations),
+        "plays": sum(f["play_count"] for f in formations),
+        "variants": n_var,
+        "callable_variants": n_call,
+        "flagged_not_callable": n_flag,
+        "variants_with_guide_tips": n_tips,
+    }
+    book["flagged_not_callable_variant_ids"] = flagged
+    book["owner_edits_t522u"] = {
+        "confirmed_no_setup_variant_ids": confirmed,
+        "removed_formations": sorted(DROP_FORMATIONS),
+        "removed_plays": [{"formation": a, "play": b} for a, b in sorted(DROP_PLAYS)],
+        "dropped_overview": DROPPED_OVERVIEW,
+        "wildcat_split": {
+            "formation": "Wildcat Jumbo Z Wk",
+            "from_play": "Blast Zone",
+            "to_plays": ["Blast", "Zone"],
+        },
+    }
+    return book
+
+
 def build_offense(src: Path) -> dict:
     d = json.loads(src.read_text(encoding="utf-8"))
     formations = []
@@ -121,7 +242,7 @@ def build_offense(src: Path) -> dict:
                 })
             plays.append({"play": p["play"], "variant_count": len(variants), "variants": variants})
         formations.append({"formation": f["formation"], "play_count": len(plays), "plays": plays})
-    return {
+    built = {
         "schema_version": "cfb27_civil_offense_book.v1",
         "book_id": "cfb27_aidan_custom_offense_v1",
         "book_label": "Aidan CFB 27 custom offense (Civil.GG doc)",
@@ -136,6 +257,7 @@ def build_offense(src: Path) -> dict:
         "flagged_not_callable_variant_ids": ["cfb_" + x for x in flagged],
         "formations": formations,
     }
+    return apply_t522u(built)
 
 
 def build_defense(src: Path) -> dict:

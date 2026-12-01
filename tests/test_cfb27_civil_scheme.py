@@ -37,9 +37,9 @@ def books():
 # ------------------------------------------------------------------ loader contract
 
 def test_loader_contract_counts(books):
-    assert books.formation_count == bk.EXPECTED_FORMATIONS == 65
-    assert books.play_count == bk.EXPECTED_PLAYS == 185
-    assert len(books.variants) == bk.EXPECTED_VARIANTS == 259
+    assert books.formation_count == bk.EXPECTED_FORMATIONS == 60
+    assert books.play_count == bk.EXPECTED_PLAYS == 177
+    assert len(books.variants) == bk.EXPECTED_VARIANTS == 249
     assert len(books.callable_variants) == bk.EXPECTED_CALLABLE
     assert len(books.defense) == bk.EXPECTED_DEFENSE_CALLS
     assert all(not v.name_verified for v in books.variants)
@@ -64,12 +64,35 @@ TYPED_ADDITIONS = {
     ("Gun Bunch Quads Offset", "Duo"),
     ("Gun Bunch Quads Offset", "Crack Toss"),
 }
-# These five formations have no callable variant (unreadable setup or an overview card).
-# They stay in the book and stay uncallable until Aidan confirms them — do not invent setups.
-NEEDS_CONFIRMATION_FORMATIONS = (
-    "Power I Hulk", "Gun Doubles Offset Wk", "Gun Doubles Y Off Wk", "Gun Tight Open",
-    "Maryland I Close",
-)
+# Aidan t522u cuts
+REMOVED_FORMATIONS = {
+    "Maryland I Close", "Gun Go Go Offset Over", "Gun Go Go Slot Open",
+    "Pistol Strong", "Pistol Bunch 6OL",
+}
+REMOVED_PLAYS = {
+    ("Gun Y Off Trio Close", "Empty MTN Salem"),
+    ("Gun Bunch Quads Offset", "Redzone Runs (Redzone Run Game Overview)"),
+}
+# Previously uncallable (no readable setup); names confirmed, still no invented setups.
+CONFIRMED_NO_SETUP_IDS = {
+    "cfb_gunbunchstroffset__pinpulltoss__1",
+    "cfb_gunbunchstroffset__rpoalertscreen__1",
+    "cfb_singlebackbunchxnasty__hbdive__1",
+    "cfb_singlebackbunchxnasty__widezonewk__1",
+    "cfb_pistolbunchte__hbzone__1",
+    "cfb_pistolbunchte__hbzone__2",
+    "cfb_pistolbunchte__hbdive__1",
+    "cfb_gundoublesoffsetwk__rpopeekorbitbubble__1",
+    "cfb_guntightdoubles__floodslotreturn__1",
+    "cfb_gundoublesyoffwk__mtnhbswing__1",
+    "cfb_pistolbunch__hbzone__1",
+    "cfb_pistolbunch__hbzone__3",
+    "cfb_gunbunchspreadnasty__mtnslotover__1",
+    "cfb_powerihulk__hbstretch__1",
+    "cfb_powerihulk__duo__1",
+    "cfb_pistolacedoublewing__hbzonewk__1",
+    "cfb_guntightopen__spacing__1",
+}
 
 
 def test_full_book_keeps_every_scheme_and_typed_addition(books):
@@ -77,20 +100,39 @@ def test_full_book_keeps_every_scheme_and_typed_addition(books):
     assert schemes == CIVIL_SCHEMES
     typed = {(v.formation, v.base_play) for v in books.variants if v.owner_source == "aidan_typed_in_doc"}
     assert typed == TYPED_ADDITIONS
+
+
+def test_t522u_cuts_split_and_confirmations(books):
     forms = {v.formation for v in books.variants}
-    for name in NEEDS_CONFIRMATION_FORMATIONS:
-        assert name in forms
-        assert not any(v.callable for v in books.variants if v.formation == name)
-        assert all(v.excluded_reason for v in books.variants if v.formation == name)
+    plays = {(v.formation, v.base_play) for v in books.variants}
+    for name in REMOVED_FORMATIONS:
+        assert name not in forms
+    for pair in REMOVED_PLAYS:
+        assert pair not in plays
+    assert ("Pistol Strong", "Speed Option") not in plays
+    assert ("Wildcat Jumbo Z Wk", "Blast Zone") not in plays
+    wildcat = {v.base_play for v in books.variants if v.formation == "Wildcat Jumbo Z Wk"}
+    assert wildcat == {"Blast", "Zone"}
+    for play in ("Blast", "Zone"):
+        vs = [v for v in books.variants if v.formation == "Wildcat Jumbo Z Wk" and v.base_play == play]
+        assert len(vs) == 1 and vs[0].callable and vs[0].play_family == "run"
+        assert vs[0].guide_tips and vs[0].adjustments
+    confirmed = [v for v in books.variants if v.variant_id in CONFIRMED_NO_SETUP_IDS]
+    assert {v.variant_id for v in confirmed} == CONFIRMED_NO_SETUP_IDS
+    assert all(v.callable and v.unadjusted_allowed and not v.adjustments for v in confirmed)
+    # unlabeled numbered variants stay distinct
+    hb_zone = [v for v in books.variants if v.formation == "Pistol Bunch TE" and v.base_play == "HB Zone"]
+    assert len(hb_zone) == 3
+    assert {v.variant_id for v in books.variants if not v.callable} == set()
 
 
 def test_flagged_variants_are_never_callable_and_say_why(books):
     flagged = [v for v in books.variants if not v.callable]
-    assert flagged and all(v.excluded_reason for v in flagged)
     meta_ids = set(books.offense_meta["flagged_not_callable_variant_ids"])
     assert {v.variant_id for v in flagged} == meta_ids
+    assert not flagged
     for v in books.callable_variants:
-        assert v.adjustments or v.owner_source == "aidan_typed_in_doc"
+        assert v.adjustments or v.unadjusted_allowed
 
 
 def test_contract_fails_closed(books):
@@ -299,7 +341,7 @@ def test_cli_once_prints_banner_and_call(tmp_path, capsys):
                "--once", "3&8 opp 40"])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "65 formations, 185 plays, 259 variants" in out
+    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "60 formations, 177 plays, 249 variants" in out
     assert "DEFENSE BOOK: 4-2-5 Zone Pressure" in out and "CODE: " in out
     assert "OFFENSE — " in out and "SETUP / ADJUSTMENTS" in out and "READS" in out
     assert "Team: Utah" in out

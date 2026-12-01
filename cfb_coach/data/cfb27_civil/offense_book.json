@@ -7,34 +7,14 @@
  "source": "Aidan's CFB 27 offense Google Doc (Civil.GG screenshots + his typed lines); text transcribed by OCR",
  "name_verified_note": "Every name is name_verified=false until Aidan confirms it in game.",
  "counts": {
-  "formations": 65,
-  "plays": 185,
-  "variants": 259,
-  "callable_variants": 240,
-  "flagged_not_callable": 19,
-  "variants_with_guide_tips": 130
+  "formations": 60,
+  "plays": 177,
+  "variants": 249,
+  "callable_variants": 249,
+  "flagged_not_callable": 0,
+  "variants_with_guide_tips": 129
  },
- "flagged_not_callable_variant_ids": [
-  "cfb_gunbunchstroffset__pinpulltoss__1",
-  "cfb_gunbunchstroffset__rpoalertscreen__1",
-  "cfb_marylandiclose__marylandiminischeme__1",
-  "cfb_singlebackbunchxnasty__hbdive__1",
-  "cfb_singlebackbunchxnasty__widezonewk__1",
-  "cfb_pistolbunchte__hbzone__1",
-  "cfb_pistolbunchte__hbzone__2",
-  "cfb_pistolbunchte__hbdive__1",
-  "cfb_gundoublesoffsetwk__rpopeekorbitbubble__1",
-  "cfb_gunbunchquadsoffset__redzonerunsredzonerungameoverview__1",
-  "cfb_guntightdoubles__floodslotreturn__1",
-  "cfb_gundoublesyoffwk__mtnhbswing__1",
-  "cfb_pistolbunch__hbzone__1",
-  "cfb_pistolbunch__hbzone__3",
-  "cfb_gunbunchspreadnasty__mtnslotover__1",
-  "cfb_powerihulk__hbstretch__1",
-  "cfb_powerihulk__duo__1",
-  "cfb_pistolacedoublewing__hbzonewk__1",
-  "cfb_guntightopen__spacing__1"
- ],
+ "flagged_not_callable_variant_ids": [],
  "formations": [
   {
    "formation": "Gun Bunch Str Offset",
@@ -1584,13 +1564,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -1620,13 +1602,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -4801,18 +4785,18 @@
   },
   {
    "formation": "Wildcat Jumbo Z Wk",
-   "play_count": 1,
+   "play_count": 2,
    "plays": [
     {
-     "play": "Blast Zone",
+     "play": "Blast",
      "variant_count": 1,
      "variants": [
       {
-       "variant_id": "cfb_wildcatjumbozwk__blastzone__1",
+       "variant_id": "cfb_wildcatjumbozwk__blast__1",
        "variant_name": null,
        "macro_label_visible": false,
        "formation": "Wildcat Jumbo Z Wk",
-       "base_play": "Blast Zone",
+       "base_play": "Blast",
        "play_family": "run",
        "play_family_source": "derived_from_play_name",
        "adjustments": [
@@ -4855,7 +4839,67 @@
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Aidan t522u: the Civil.GG 'Blast Zone' card is two separate plays, Blast and Zone. Setup and tips are the original card text, shown on both — nothing invented."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Zone",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_wildcatjumbozwk__zone__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Wildcat Jumbo Z Wk",
+       "base_play": "Zone",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Call Blast",
+         "macro_marked": false,
+         "guide_text": "Call Blast"
+        },
+        {
+         "index": 2,
+         "target": null,
+         "action": "Or Call Zone If the Defense Pinches In",
+         "macro_marked": false,
+         "guide_text": "Or Call Zone If the Defense Pinches In"
+        }
+       ],
+       "guide_setup_text": [
+        "Call Blast",
+        "Or Call Zone If the Defense Pinches In"
+       ],
+       "guide_tips": "Blast is the best for short yardage - get straight downhill. If the defense pinches everyone in close to stop it, call Zone to go outside",
+       "guide_tips_possibly_truncated": true,
+       "read_progression_in_guide": true,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Arizona State Offense"
+       ],
+       "capture_count": 2,
+       "owner_source": "civil_gg_capture_in_aidan_doc",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Aidan t522u: the Civil.GG 'Blast Zone' card is two separate plays, Blast and Zone. Setup and tips are the original card text, shown on both — nothing invented."
+       ]
       }
      ]
     }
@@ -5128,204 +5172,8 @@
   },
   {
    "formation": "Gun Y Off Trio Close",
-   "play_count": 5,
+   "play_count": 4,
    "plays": [
-    {
-     "play": "Empty MTN Salem",
-     "variant_count": 3,
-     "variants": [
-      {
-       "variant_id": "cfb_gunyofftrioclose__emptymtnsalem__1",
-       "variant_name": "Empty MTN Salem 1",
-       "macro_label_visible": true,
-       "formation": "Gun Y Off Trio Close",
-       "base_play": "Empty MTN Salem",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "Point WR",
-         "action": "Zig",
-         "macro_marked": true,
-         "guide_text": "Zig Point WR MACRO"
-        },
-        {
-         "index": 2,
-         "target": "TE",
-         "action": "Slant",
-         "macro_marked": true,
-         "guide_text": "Slant TE MACRO"
-        },
-        {
-         "index": 3,
-         "target": null,
-         "action": "Drag TE (Optional)",
-         "macro_marked": false,
-         "guide_text": "Drag TE (Optional)"
-        },
-        {
-         "index": 4,
-         "target": "WR",
-         "action": "Streak Iso",
-         "macro_marked": false,
-         "guide_text": "Streak Iso WR"
-        }
-       ],
-       "guide_setup_text": [
-        "Zig Point WR MACRO",
-        "Slant TE MACRO",
-        "Drag TE (Optional)",
-        "Streak Iso WR"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Iowa State Offense V2"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      },
-      {
-       "variant_id": "cfb_gunyofftrioclose__emptymtnsalem__2",
-       "variant_name": "Empty MTN Salem 2",
-       "macro_label_visible": true,
-       "formation": "Gun Y Off Trio Close",
-       "base_play": "Empty MTN Salem",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "TE",
-         "action": "Deep Cross",
-         "macro_marked": true,
-         "guide_text": "Deep Cross TE MACRO"
-        },
-        {
-         "index": 2,
-         "target": "Point WR",
-         "action": "Drag",
-         "macro_marked": true,
-         "guide_text": "Drag Point WR MACRO"
-        },
-        {
-         "index": 3,
-         "target": "WR",
-         "action": "Streak Iso",
-         "macro_marked": false,
-         "guide_text": "Streak Iso WR"
-        }
-       ],
-       "guide_setup_text": [
-        "Deep Cross TE MACRO",
-        "Drag Point WR MACRO",
-        "Streak Iso WR"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Iowa State Offense V2"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      },
-      {
-       "variant_id": "cfb_gunyofftrioclose__emptymtnsalem__3",
-       "variant_name": "Empty MTN Salem 3",
-       "macro_label_visible": true,
-       "formation": "Gun Y Off Trio Close",
-       "base_play": "Empty MTN Salem",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "In Route Iso WR & Custom Stem Up 2x",
-         "macro_marked": true,
-         "guide_text": "In Route Iso WR & Custom Stem Up 2x MACRO"
-        },
-        {
-         "index": 2,
-         "target": "TE",
-         "action": "Slant",
-         "macro_marked": true,
-         "guide_text": "Slant TE MACRO"
-        },
-        {
-         "index": 3,
-         "target": "Point WR",
-         "action": "Streak",
-         "macro_marked": true,
-         "guide_text": "Streak Point WR MACRO"
-        },
-        {
-         "index": 4,
-         "target": "WR",
-         "action": "In Route Outside Trio",
-         "macro_marked": true,
-         "guide_text": "In Route Outside Trio WR MACRO"
-        }
-       ],
-       "guide_setup_text": [
-        "In Route Iso WR & Custom Stem Up 2x MACRO",
-        "Slant TE MACRO",
-        "Streak Point WR MACRO",
-        "In Route Outside Trio WR MACRO"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Iowa State Offense V2"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
     {
      "play": "01 Trap",
      "variant_count": 1,
@@ -5927,76 +5775,6 @@
        "unadjusted_allowed": false,
        "callable": true,
        "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "formation": "Maryland I Close",
-   "play_count": 1,
-   "plays": [
-    {
-     "play": "Maryland I Mini Scheme",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_marylandiclose__marylandiminischeme__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Maryland I Close",
-       "base_play": "Maryland I Mini Scheme",
-       "play_family": "run",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Maryland Close & Tight Close are both good",
-         "macro_marked": false,
-         "guide_text": "Maryland Close & Tight Close are both good"
-        },
-        {
-         "index": 2,
-         "target": null,
-         "action": "Power 0 from both Formations Rock, Lead Dive from Close is good",
-         "macro_marked": false,
-         "guide_text": "Power 0 from both Formations Rock, Lead Dive from Close is good"
-        },
-        {
-         "index": 3,
-         "target": null,
-         "action": "HB Blast & Duo are \"hit-or-miss\"",
-         "macro_marked": false,
-         "guide_text": "HB Blast & Duo are \"hit-or-miss\""
-        }
-       ],
-       "guide_setup_text": [
-        "Maryland Close & Tight Close are both good",
-        "Power 0 from both Formations Rock, Lead Dive from Close is good",
-        "HB Blast & Duo are \"hit-or-miss\""
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Iowa State Offense V2"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "overview card (several plays), not one play — not called; its text is guide text only",
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
@@ -10032,13 +9810,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -10068,13 +9848,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     }
@@ -10110,13 +9892,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       },
       {
        "variant_id": "cfb_pistolbunchte__hbzone__2",
@@ -10140,13 +9924,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       },
       {
        "variant_id": "cfb_pistolbunchte__hbzone__3",
@@ -10218,13 +10004,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       },
       {
        "variant_id": "cfb_pistolbunchte__hbdive__2",
@@ -10366,14 +10154,15 @@
        ],
        "capture_count": 3,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": [
-        "conflicting tips in image188"
+        "conflicting tips in image188",
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
        ]
       }
      ]
@@ -10382,72 +10171,8 @@
   },
   {
    "formation": "Gun Bunch Quads Offset",
-   "play_count": 3,
+   "play_count": 2,
    "plays": [
-    {
-     "play": "Redzone Runs (Redzone Run Game Overview)",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gunbunchquadsoffset__redzonerunsredzonerungameoverview__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Gun Bunch Quads Offset",
-       "base_play": "Redzone Runs (Redzone Run Game Overview)",
-       "play_family": "run",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Gun Bunch Quads Offset is our Go-To here",
-         "macro_marked": false,
-         "guide_text": "Gun Bunch Quads Offset is our Go-To here"
-        },
-        {
-         "index": 2,
-         "target": null,
-         "action": "Direct HB Blast",
-         "macro_marked": false,
-         "guide_text": "Direct HB Blast"
-        },
-        {
-         "index": 3,
-         "target": null,
-         "action": "Crack Toss",
-         "macro_marked": false,
-         "guide_text": "Crack Toss"
-        }
-       ],
-       "guide_setup_text": [
-        "Gun Bunch Quads Offset is our Go-To here",
-        "Direct HB Blast",
-        "Crack Toss"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Stanford Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "overview card (several plays), not one play — not called; its text is guide text only",
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
     {
      "play": "Duo",
      "variant_count": 1,
@@ -10834,13 +10559,15 @@
        ],
        "capture_count": 2,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       },
       {
        "variant_id": "cfb_guntightdoubles__floodslotreturn__2",
@@ -11514,13 +11241,15 @@
        ],
        "capture_count": 2,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     }
@@ -12338,13 +12067,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       },
       {
        "variant_id": "cfb_pistolbunch__hbzone__2",
@@ -12421,13 +12152,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -12468,158 +12201,6 @@
         "Colorado Offense"
        ],
        "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "formation": "Gun Go Go Offset Over",
-   "play_count": 3,
-   "plays": [
-    {
-     "play": "RPO Alert HB Flat",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gungogooffsetover__rpoalerthbflat__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Gun Go Go Offset Over",
-       "base_play": "RPO Alert HB Flat",
-       "play_family": "rpo",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Make the read between the Handoff & RPO Flat",
-         "macro_marked": false,
-         "guide_text": "Make the read between the Handoff & RPO Flat"
-        }
-       ],
-       "guide_setup_text": [
-        "Make the read between the Handoff & RPO Flat"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly",
-        "RPO",
-        "Great RPO / Run Play"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Colorado Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
-    {
-     "play": "HB Zone Toss",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gungogooffsetover__hbzonetoss__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Gun Go Go Offset Over",
-       "base_play": "HB Zone Toss",
-       "play_family": "run",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Read this Run like a Stretch, use \"Left Stick\" until you determine how you want to Cut",
-         "macro_marked": false,
-         "guide_text": "Read this Run like a Stretch, use \"Left Stick\" until you determine how you want to Cut"
-        }
-       ],
-       "guide_setup_text": [
-        "Read this Run like a Stretch, use \"Left Stick\" until you determine how you want to Cut"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Colorado Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    },
-    {
-     "play": "Stick Wheel",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gungogooffsetover__stickwheel__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Gun Go Go Offset Over",
-       "base_play": "Stick Wheel",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "Slot WR",
-         "action": "Drag",
-         "macro_marked": false,
-         "guide_text": "Drag Slot WR"
-        }
-       ],
-       "guide_setup_text": [
-        "Drag Slot WR"
-       ],
-       "guide_tips": "First read is the Slot Drag- hit him early. If that's covered, work to the Flat route. The Short Post beats man and match coverage. This is a nonsense beater against weird coverages and blitzes, not a standard drop-zone play.",
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": true,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Colorado Offense"
-       ],
-       "capture_count": 2,
        "owner_source": "civil_gg_capture_in_aidan_doc",
        "unadjusted_allowed": false,
        "callable": true,
@@ -12731,120 +12312,6 @@
         "Dynasty Friendly"
        ],
        "field_zone": "red_zone",
-       "source_schemes": [
-        "Colorado Offense"
-       ],
-       "capture_count": 2,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "formation": "Gun Go Go Slot Open",
-   "play_count": 1,
-   "plays": [
-    {
-     "play": "MTN RPO Read Flat Wheel",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gungogoslotopen__mtnrporeadflatwheel__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Gun Go Go Slot Open",
-       "base_play": "MTN RPO Read Flat Wheel",
-       "play_family": "rpo",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "Slot WR",
-         "action": "Streak",
-         "macro_marked": false,
-         "guide_text": "Streak Slot WR"
-        },
-        {
-         "index": 2,
-         "target": "HB",
-         "action": "Flat",
-         "macro_marked": false,
-         "guide_text": "Flat HB"
-        }
-       ],
-       "guide_setup_text": [
-        "Streak Slot WR",
-        "Flat HB"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [],
-       "field_zone": "any",
-       "source_schemes": [
-        "Colorado Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "formation": "Pistol Strong",
-   "play_count": 1,
-   "plays": [
-    {
-     "play": "Speed Option",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_pistolstrong__speedoption__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Pistol Strong",
-       "base_play": "Speed Option",
-       "play_family": "run",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "QB",
-         "action": "Immediately \"Cut Up\" with the",
-         "macro_marked": false,
-         "guide_text": "Immediately \"Cut Up\" with the QB"
-        }
-       ],
-       "guide_setup_text": [
-        "Immediately \"Cut Up\" with the QB"
-       ],
-       "guide_tips": "Cut it up fast- don't pitch it in the red zone. Push the left stick right or left as you see fit and take what the defense gives you. This is a solid yard play, especially near the goal line.",
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": true,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
        "source_schemes": [
         "Colorado Offense"
        ],
@@ -13386,13 +12853,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -13487,13 +12956,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     },
@@ -13525,13 +12996,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     }
@@ -13835,13 +13308,15 @@
        ],
        "capture_count": 1,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     }
@@ -15281,61 +14756,6 @@
    ]
   },
   {
-   "formation": "Pistol Bunch 6OL",
-   "play_count": 1,
-   "plays": [
-    {
-     "play": "Over HB Zone Wk",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_pistolbunch6ol__overhbzonewk__1",
-       "variant_name": null,
-       "macro_label_visible": false,
-       "formation": "Pistol Bunch 6OL",
-       "base_play": "Over HB Zone Wk",
-       "play_family": "run",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": null,
-         "action": "Untarget Top Safety Towards Run",
-         "macro_marked": false,
-         "guide_text": "Untarget Top Safety Towards Run"
-        }
-       ],
-       "guide_setup_text": [
-        "Untarget Top Safety Towards Run"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly",
-        "ELITE Run"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "FIU Offense"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": []
-      }
-     ]
-    }
-   ]
-  },
-  {
    "formation": "Singleback Tight Y Off",
    "play_count": 1,
    "plays": [
@@ -15833,17 +15253,70 @@
        ],
        "capture_count": 2,
        "owner_source": "civil_gg_capture_in_aidan_doc",
-       "unadjusted_allowed": false,
-       "callable": false,
-       "excluded_reason": "no readable setup captured in the guide screenshots — not called until Aidan adds it",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
        "name_verified": false,
        "verified_in_user_game": false,
        "title_inferred": false,
-       "notes": []
+       "notes": [
+        "Name confirmed by Aidan t522u. No readable setup in the guide; called with no adjustments (none invented)."
+       ]
       }
      ]
     }
    ]
   }
- ]
+ ],
+ "owner_edits_t522u": {
+  "confirmed_no_setup_variant_ids": [
+   "cfb_gunbunchstroffset__pinpulltoss__1",
+   "cfb_gunbunchstroffset__rpoalertscreen__1",
+   "cfb_singlebackbunchxnasty__hbdive__1",
+   "cfb_singlebackbunchxnasty__widezonewk__1",
+   "cfb_pistolbunchte__hbzone__1",
+   "cfb_pistolbunchte__hbzone__2",
+   "cfb_pistolbunchte__hbdive__1",
+   "cfb_gundoublesoffsetwk__rpopeekorbitbubble__1",
+   "cfb_guntightdoubles__floodslotreturn__1",
+   "cfb_gundoublesyoffwk__mtnhbswing__1",
+   "cfb_pistolbunch__hbzone__1",
+   "cfb_pistolbunch__hbzone__3",
+   "cfb_gunbunchspreadnasty__mtnslotover__1",
+   "cfb_powerihulk__hbstretch__1",
+   "cfb_powerihulk__duo__1",
+   "cfb_pistolacedoublewing__hbzonewk__1",
+   "cfb_guntightopen__spacing__1"
+  ],
+  "removed_formations": [
+   "Gun Go Go Offset Over",
+   "Gun Go Go Slot Open",
+   "Maryland I Close",
+   "Pistol Bunch 6OL",
+   "Pistol Strong"
+  ],
+  "removed_plays": [
+   {
+    "formation": "Gun Bunch Quads Offset",
+    "play": "Redzone Runs (Redzone Run Game Overview)"
+   },
+   {
+    "formation": "Gun Y Off Trio Close",
+    "play": "Empty MTN Salem"
+   }
+  ],
+  "dropped_overview": {
+   "formation": "Gun Bunch Quads Offset",
+   "play": "Redzone Runs (Redzone Run Game Overview)",
+   "reason": "overview card, not a play — dropped (Aidan confirmed other names; this cannot be called as one play)"
+  },
+  "wildcat_split": {
+   "formation": "Wildcat Jumbo Z Wk",
+   "from_play": "Blast Zone",
+   "to_plays": [
+    "Blast",
+    "Zone"
+   ]
+  }
+ }
 }
