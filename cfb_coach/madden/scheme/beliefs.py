@@ -222,12 +222,16 @@ def annotate_rows(rows: Sequence[Mapping[str, Any]], game_order: Mapping[str, in
 
 
 def live_belief(conn: Any, *, session_id: str | None, opponent_id: str, opponent_type: str,
-                presnap_look: str | None = None, opponent_filter: Any = None) -> Belief:
+                presnap_look: str | None = None, opponent_filter: Any = None,
+                typed_fallback: bool = False) -> Belief:
     """Read-only SELECTs. Earlier games = every other session; same game = closed snaps of ``session_id``.
 
     ``presnap_look``: this snap's own live pre-snap coverage read, counted once as the most recent observation."""
+    # typed_fallback (CFB 27 civil only, t550u): a one-tap coverage tag lands in coverage_typed; read it when
+    # coverage_seen is empty. Madden callers keep the default and read coverage_seen exactly as before.
+    cov_col = "COALESCE(NULLIF(trim(s.coverage_seen),''), s.coverage_typed)" if typed_fallback else "s.coverage_seen"
     rows = conn.execute(
-        "SELECT s.session_id, s.opponent_id, s.coverage_seen, s.result, s.side, s.id FROM snaps s "
+        f"SELECT s.session_id, s.opponent_id, {cov_col}, s.result, s.side, s.id FROM snaps s "
         "WHERE s.side = 'offense' AND s.result IS NOT NULL AND trim(s.result) != '' ORDER BY s.id").fetchall()
     sessions_order: list[str] = []
     per: dict[str, tuple[str, _Counts]] = {}

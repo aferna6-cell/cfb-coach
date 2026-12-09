@@ -39,7 +39,16 @@ from cfb_coach.madden.scheme import priors as pr
 BOOK_ID = "cfb27_civil"
 OPP_PREFIX = "cfb27civ_"
 # Stand-in for the Madden model's situation head (no trained CFB model exists): logit per guide situation tag hit.
-GUIDE_SITUATION_LOGIT = 0.5
+# Guide situation-tag head. Season review (t550u): 85% of calls went to tagged variants with no success edge
+# (63.6% vs 62.1%), so the boost was trimmed moderately (was 0.5): replay of the 440 post-switch snaps
+# moved tagged-call share 84.5% -> 70.5% (distinct variants 81 -> 118).
+GUIDE_SITUATION_LOGIT = 0.4
+# INT learning weight (t550u): an interception in the red zone at 7+ to go counts as this many failures.
+INT_FAIL_WEIGHT = 2.0
+INT_PENALTY_MIN_YARDLINE = 80      # red zone = inside the opponent 20 (yardline >= 80)
+INT_PENALTY_MIN_DISTANCE = 7
+# Protect-a-lead lean (Q4 / two-minute only): utility added to every designed run, times the lead strength.
+PROTECT_RUN_UTIL = 0.06
 ANY_INCL_INSIDE_10 = "any_incl_inside_10"
 LABEL = "CIVIL_SCHEME_ONLY"
 
@@ -303,7 +312,66 @@ def belief_for(conn: Any, sit: Any, opponent_id: str) -> bl.Belief:
     from cfb_coach.opponents import is_cpu_opponent
     opp_type = "cpu" if is_cpu_opponent(opponent_id) else "human"
     return bl.live_belief(conn, session_id=extras.get("session_id"), opponent_id=opponent_id,
-                          opponent_type=opp_type, presnap_look=look, opponent_filter=_cfb_opponent)
+                          opponent_type=opp_type, presnap_look=look, opponent_filter=_cfb_opponent,
+                          typed_fallback=True)
+
+
+def int_weight(kind: Any, distance: Any, yardline: Any) -> float:
+    """Failure weight of one verified outcome: INT_FAIL_WEIGHT for a red-zone INT at 7+ to go, else 1."""
+    if str(kind or "").lower() not in ("int", "interception"):
+        return 1.0
+    try:
+        rz = int(yardline) >= INT_PENALTY_MIN_YARDLINE
+        long_ = int(distance) >= INT_PENALTY_MIN_DISTANCE
+    except (TypeError, ValueError):
+        return 1.0
+    return INT_FAIL_WEIGHT if (rz and long_) else 1.0
+
+
+def variant_stats(conn: Any, cat: Any) -> dict[str, tuple[float, float]]:
+    """Madden ''variant_stats'' (same evidence, same success rule) with the CFB red-zone INT weight.
+
+    A red-zone interception at 7+ to go adds INT_FAIL_WEIGHT failures instead of one, so the residual learns
+    it is worse than an incompletion there. Every other outcome counts exactly as in Madden."""
+    from cfb_coach.madden.scheme.coordinator import dataset_mod
+    from cfb_coach.outcome import parse_outcome
+    out: dict[str, list[float]] = {}
+    evs = [e for e in ev.variant_evidence(conn, cat) if e.usable and e.complete]
+    for e in evs:
+        r = conn.execute("SELECT down, distance, yards, result, yardline FROM snaps WHERE id = ?",
+                         (e.snap_id,)).fetchone()
+        kind = parse_outcome(str(r[3])).kind if r[3] else None
+        y = r[2]
+        lab = dataset_mod._success_from_yards(side="offense", down=r[0], distance=r[1],
+                                              yards=int(y) if y not in (None, "") else None, kind=kind)
+        if lab in ("true", "false"):
+            s = out.setdefault(e.variant_id, [0.0, 0.0])
+            s[0] += 1.0 if lab == "true" else 0.0
+            s[1] += 1.0 if lab == "true" else int_weight(kind, r[1], r[4])
+    return {k: (v[0], v[1]) for k, v in out.items()}
+
+
+def protect_lead(sit: Any) -> dict[str, Any] | None:
+    """Leading in Q4 / the two-minute drill (Aidan: more conservative when ahead late), else None.
+
+    Uses the same score context as the label; with no typed clock, the quarter alone makes it late."""
+    from cfb_coach.game_score import classify
+    try:
+        ctx = classify(sit)
+    except Exception:  # noqa: BLE001 - a bad score field is "unknown", never a forced mode
+        return None
+    if ctx is None or not ctx.late or ctx.margin <= 0 or ctx.phase not in ("protect", "prevent"):
+        return None
+    return {"margin": ctx.margin, "quarter": ctx.quarter, "phase": ctx.phase, "strength": ctx.strength,
+            "run_utility": round(PROTECT_RUN_UTIL * float(ctx.strength), 4)}
+
+
+def _lean_runs(ranked: list, bump: float) -> list:
+    import dataclasses
+    out = [dataclasses.replace(s, utility=s.utility + bump, parts={**s.parts, "protect_lead_run": round(bump, 4)})
+           if s.variant.is_run else s for s in ranked]
+    out.sort(key=lambda s: (-s.utility, s.variant.variant_id))
+    return out
 
 
 def no_legal_call(explanation: str):
@@ -322,7 +390,7 @@ def select(sit: Any, opponent_id: str, db: Any, *, cat: CfbCatalog | None = None
     if conn is not None:
         belief = belief_for(conn, sit, opponent_id)
         game = mc.recent_calls(conn, session_id)
-        stats = mc.variant_stats(conn, cat)
+        stats = variant_stats(conn, cat)
     else:
         belief = bl.Belief({}, 0.0, {}, 0.0, 0.0, "none")
         game, stats = [], {}
@@ -330,12 +398,20 @@ def select(sit: Any, opponent_id: str, db: Any, *, cat: CfbCatalog | None = None
                    recent_calls=game[:mc.REPEAT_WINDOW], game_calls=game, variant_stats=stats)
     seed = f"{session_id}|{len(game)}|{sit.down}|{sit.distance}|{sit.yardline}"
     trail = mc.trailing_late(sit)
+    protect = None if trail else protect_lead(sit)
+    if protect and protect["run_utility"] > 0:
+        ranked = _lean_runs(ranked, protect["run_utility"])
     top, mix = mc.pick_mixed(ranked, seed, down=sit.down, distance=sit.distance, yardline=sit.yardline,
                              recent_families=mc.families_of(game, cat), trail=trail)
     mix["trailing_late"] = mix.get("trailing_late") or ({**trail, "rule": "only one family legal"} if trail else None)
+    if protect:
+        mix["protect_lead"] = protect
     call = build_call(top, ranked, belief)
     call.scheme_variant["mix"] = mix
     extra = mc.mix_explanation(mix)
+    if protect:
+        lean = f"leading {protect['margin']} late (Q{protect['quarter'] or '?'}): run lean +{protect['run_utility']:.2f}"
+        extra = f"{extra}; {lean}" if extra else lean
     if extra:
         call.scheme_variant["explanation"] = f"{call.scheme_variant['explanation']}; {extra}"
         call.rationale = f"{call.rationale}; {extra}"

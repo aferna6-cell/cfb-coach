@@ -638,8 +638,13 @@ def test_live_page_is_the_madden_page(tmp_path):
                                  brand="Madden 27 Franchise", enable_execution_verify=True,
                                  standing_execution_attestation=True)
         mad.last_call, mad.call_text = call, ctrl.call_text
-        a_tags, a_css = _skeleton(render_live_html(ctrl))
-        b_tags, b_css = _skeleton(render_live_html(mad))
+        import re
+        cfb_page, mad_page = render_live_html(ctrl), render_live_html(mad)
+        # The one-tap opponent tag chips (t550u) are the only CFB-only block; Madden's page never has them.
+        assert '<div id="tag-chips">' in cfb_page and "tag-chips" not in mad_page
+        cfb_page = re.sub(r'<div id="tag-chips">.*?<style>[.]tagchip.*?</style>', "", cfb_page, flags=re.S)
+        a_tags, a_css = _skeleton(cfb_page)
+        b_tags, b_css = _skeleton(mad_page)
         assert a_css == b_css
         assert [t for t in a_tags if "book" not in t] == [t for t in b_tags if "book" not in t]
     finally:

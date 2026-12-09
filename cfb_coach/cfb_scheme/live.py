@@ -96,6 +96,9 @@ class CivilSchemeSession:
             sit.side = "offense"
             note = "defense calls are off this session (--no-civil-defense) — switched to O | "
         kwargs.pop("civil_book", None)
+        if isinstance(getattr(sit, "extras", None), dict):
+            # t550u: lead lean (prevent / protect) only in Q4 or the two-minute drill on CFB games.
+            sit.extras["lead_lean_late_only"] = True
         kwargs.setdefault("cpu_defense", self.cpu_defense)
         kwargs.setdefault("live_macros", False)
         kwargs.setdefault("active_macros", {"offense": [], "defense": []})

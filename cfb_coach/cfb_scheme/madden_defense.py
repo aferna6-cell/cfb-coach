@@ -218,6 +218,134 @@ def last_session_candidate(conn: Any, session: str | None) -> str | None:
         return None
 
 
+# ---- CFB-only leans on top of the shared prior-only loss (t550u season review). Madden is untouched: the wrapper
+# lives here and only CFB civil calls build it. Every lean is a loss shift, never a ban: a call can still be drawn
+# when the rest of its loss earns it, and the card (PLAY / MACRO / ADJUSTMENTS) is built exactly as before.
+
+# Counter lean: loss += COUNTER_W * sum_k (b_k - b0_k) * lift(call, k). b0 = the belief with no tags at all, so an
+# untagged game scores exactly as before; tagged plays move the loss toward calls that allow that concept least.
+COUNTER_W = 3.0
+# Run D's guide card is the run fit; the shared lift table gives the 3-high family 0 vs run, so Run D gets this
+# extra (negative = better for the defense) term vs run in the counter lean only.
+RUN_D_RUN_LIFT = -0.06
+# Short-yardage / goal-line / 4th-down lean (season review: 0 of 4 logged 4th-down stops; Cover 9 3 TDs in 6).
+SITUATIONAL_FAVOR = 0.03
+SITUATIONAL_FAVORED = ("h3_run_d", "cfb_match_cover3", "h3_upd_cover3_match", "cfb_match_cover2",
+                       "cfb_match_quarters")
+COVER9 = "cfb_match_cover9_show2"
+COVER9_SITUATIONAL_COST = 0.05
+GOAL_LINE_YARDS = 5            # defense yardline = yards to OUR goal ("my 3" = 3)
+# Protect-a-lead lean (Q4 / two-minute only): soft shell, fewer pressures, times the lead strength.
+LEAD_FAVOR = 0.02
+LEAD_FAVORED = ("cfb_match_quarters", "cfb_match_palms", "cfb_match_cover6", "h3_base_c3_cover4_quarters")
+LEAD_BLITZ_COST = 0.02
+BLITZES = ("h3_base_blitz1_hot3", "h3_adv_blitz2_lb_blitz0")
+
+
+def situational_spot(sit: Any) -> str | None:
+    """'4th down' | '3rd and short' | 'goal line' | None."""
+    down, dist, yl = getattr(sit, "down", None), getattr(sit, "distance", None), getattr(sit, "yardline", None)
+    try:
+        if yl is not None and int(yl) <= GOAL_LINE_YARDS:
+            return "goal line"
+    except (TypeError, ValueError):
+        pass
+    if yl is None and getattr(sit, "goal_line", False):
+        return "goal line"
+    if down == 4:
+        return "4th down"
+    try:
+        if down == 3 and dist is not None and int(dist) <= 2:
+            return "3rd and short"
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def lead_lean(sit: Any) -> dict[str, Any] | None:
+    """Leading in Q4 / two-minute (Aidan: more conservative when ahead late; no typed clock needed)."""
+    from cfb_coach.game_score import classify
+    try:
+        ctx = classify(sit)
+    except Exception:  # noqa: BLE001
+        return None
+    if ctx is None or not ctx.late or ctx.margin <= 0 or ctx.phase not in ("protect", "prevent"):
+        return None
+    return {"phase": ctx.phase, "margin": ctx.margin, "quarter": ctx.quarter, "strength": ctx.strength}
+
+
+def lean_terms(candidate_id: str, belief: Sequence[float], base_belief: Sequence[float] | None,
+               spot: str | None, lead: dict[str, Any] | None, *, long_fourth: bool = False) -> dict[str, float]:
+    """Loss shifts for one candidate (negative = favored). 4th and long gets no run-fit lean for Run D."""
+    from cfb_coach.madden.ravens_defense.opponent import CLASSES
+    terms: dict[str, float] = {}
+    if base_belief is not None:
+        tot = 0.0
+        for k, c in enumerate(CLASSES):
+            lift = oc.structural_lift(candidate_id, c)[0]
+            if candidate_id == RUN_D and c == "run":
+                lift += RUN_D_RUN_LIFT
+            tot += (float(belief[k]) - float(base_belief[k])) * lift
+        if abs(tot) > 1e-9:
+            terms["counter"] = COUNTER_W * tot
+    if spot:
+        if candidate_id in SITUATIONAL_FAVORED and not (candidate_id == RUN_D and long_fourth):
+            terms["situational"] = -SITUATIONAL_FAVOR
+        elif candidate_id == COVER9:
+            terms["situational"] = COVER9_SITUATIONAL_COST
+    if lead:
+        st = float(lead.get("strength") or 0.0)
+        if candidate_id in LEAD_FAVORED:
+            terms["protect_lead"] = -LEAD_FAVOR * st
+        elif candidate_id in BLITZES:
+            terms["protect_lead"] = LEAD_BLITZ_COST * st
+    return terms
+
+
+class _LeanOutcome:
+    """Shared OutcomeModel with the CFB leans added to defensive_loss (everything else passes through)."""
+
+    def __init__(self, inner: Any, base_belief: Sequence[float] | None, spot: str | None,
+                 lead: dict[str, Any] | None, long_fourth: bool):
+        self._inner, self._b0, self._spot, self._lead, self._long4 = inner, base_belief, spot, lead, long_fourth
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    def score(self, cand: Any, belief: Sequence[float], ctx: Sequence[str]) -> dict[str, Any]:
+        out = dict(self._inner.score(cand, belief, ctx))
+        terms = lean_terms(cand.candidate_id, belief, self._b0, self._spot, self._lead, long_fourth=self._long4)
+        if terms:
+            out["prior_loss"] = out["defensive_loss"]
+            out["defensive_loss"] = round(out["defensive_loss"] + sum(terms.values()), 5)
+            out["cfb_lean"] = {k: round(v, 4) for k, v in terms.items()}
+        return out
+
+
+class _LeanModel:
+    def __init__(self, inner: Any, outcome: _LeanOutcome):
+        self._inner, self.outcome = inner, outcome
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
+def lean_model(model: Any, sit: Any, snap: Any) -> tuple[Any, dict[str, Any]]:
+    """Wrap the prior-only model with the CFB leans; returns (model, lean info for the trace)."""
+    from cfb_coach.madden.ravens_defense import opponent as op
+    try:
+        base = op.belief(model.opponent, model.belief_method, model.history, [], snap)
+    except Exception:  # noqa: BLE001 - no baseline -> no counter lean (unchanged behavior)
+        base = None
+    spot = situational_spot(sit)
+    lead = lead_lean(sit)
+    dist = getattr(sit, "distance", None)
+    long4 = bool(spot == "4th down" and isinstance(dist, int) and dist > 3)
+    info = {"situation": spot, "protect_lead": lead, "counter_baseline": None if base is None else
+            [round(x, 4) for x in base]}
+    return _LeanModel(model, _LeanOutcome(model.outcome, base, spot, lead, long4)), info
+
+
 def call_defense(sit: Any, opponent_id: str, db: Any):
     """Build the live MaddenCall for one CFB defensive snap (Madden ``call_ravens`` flow and card)."""
     from cfb_coach.madden.playcaller import MaddenCall
@@ -230,11 +358,11 @@ def call_defense(sit: Any, opponent_id: str, db: Any):
     look = opp_look(sit)
     try:
         cat = catalog()
-        model = rcoord.prior_only_model(cat)
         legal = legal_set(cat, sit)
         snap = rcoord.SnapCtx(session, opponent_id, 10 ** 9, getattr(sit, "down", None), getattr(sit, "distance", None),
                               getattr(sit, "yardline", None),
                               extras.get("offense_shape") or us.parse_offense_shape(getattr(sit, "raw", "")))
+        model, lean = lean_model(rcoord.prior_only_model(cat), sit, snap)
         mix = {"seed": f"{session}|{extras.get('snap_seq')}|{getattr(sit, 'raw', '')}",
                "avoid": last_session_candidate(conn, session)}
         decision = rcoord.decide(model, legal=legal, snap=snap, same_game=_same_game(conn, session),
@@ -248,6 +376,7 @@ def call_defense(sit: Any, opponent_id: str, db: Any):
             decision.update(presnap=payload, adjustment_lines=list(lines), adjustment_source=ADJ_SOURCE,
                             adjustments_shown=True)
         decision["legal_candidates"] = len(legal)
+        decision["cfb_lean"] = lean
         decision["artifact"] = "in-memory prior-only (no trained artifact)"
         decision["model_sha256"] = None
         decision["book"] = "cfb27_civil_defense"

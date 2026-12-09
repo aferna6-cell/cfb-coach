@@ -298,7 +298,17 @@ class LivePlayController:
             ),
             "ml_experimental": self._ml_experimental_state(),
             "qb_reads": self._qb_reads_state(),
+            **self._tag_state(),
         }
+
+    def _tag_state(self) -> dict[str, Any]:
+        """CFB 27 only: side of the snap the next submit closes, so the page shows the right tag chips."""
+        if not _is_cfb27_game(self):
+            return {}
+        side = None
+        if self.last_call is not None and not self.ended:
+            side = "defense" if str(getattr(self.last_call, "side", "") or "").startswith("d") else "offense"
+        return {"tag_side": side}
 
     def _pending_recommendation(self) -> dict[str, Any] | None:
         call = self.last_call
@@ -1137,6 +1147,10 @@ class LivePlayController:
             logged = None
             closed_sit = self.last_sit
             if self.last_call is not None and (outcome or "").strip():
+                if their and _is_cfb27_game(self):
+                    from cfb_coach.cfb_scheme.tags import expand as _expand_tag
+
+                    their = _expand_tag(their, getattr(self.last_call, "side", None) or self.default_side)
                 logged = self._log_pending_result(
                     outcome,
                     their=their,
@@ -1179,7 +1193,7 @@ class LivePlayController:
                 heard = format_heard(sit)
             except Exception:
                 heard = getattr(sit, "label", sit_raw)
-            self._warn_spot_conflict(sit)
+            spot_warning = self._warn_spot_conflict(sit)
             # Game-clock evidence must arrive BEFORE inference, not after the call.
             self._stamp_live_context(sit, game_clock, fresh=game_clock_fresh)
             call = self._make(sit)
@@ -1204,6 +1218,8 @@ class LivePlayController:
                 "heard": heard,
                 "state": self.state(),
             }
+            if spot_warning and _is_cfb27_game(self):
+                out["spot_warning"] = spot_warning
             return self._idempotency_put(request_key, "/api/result_call", out)
 
     def end_game(
@@ -1556,6 +1572,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
       <label title="Their call on the snap you just logged: their coverage/blitz when you had the ball, their concept when they had it">they ran</label>
       <input class="wide" id="their" placeholder="cover 6 · A-gap blitz · cross wheels · mesh · fill it on TDs too"/>
     </div>
+    {_tag_chips_html(ctrl)}
     <div id="exec-verify" hidden>
       <h2 style="margin-top:.85rem">What I ran <span style="font-weight:500;text-transform:none;letter-spacing:0">(optional — leave this alone and the snap stays unknown)</span></h2>
       <div class="row" id="exec-radios" style="gap:.75rem;flex-wrap:wrap">
@@ -2131,6 +2148,7 @@ $("btn-submit").addEventListener("click", async () => {{
       return await apiAction("/api/result_call", body);
     }});
     if (!data) return; // double-click ignored
+    if (window.renderTagChips) window.renderTagChips(data.state, data);
     outcomeChoice = "";
     $("outcome-text").value = "";
     $("game-clock").value = "";
@@ -2230,6 +2248,7 @@ $("btn-book-apply").addEventListener("click", async () => {{
 }});
 
 fetch("/api/state").then(r => r.json()).then(st => renderState(st)).catch(() => {{}});
+{_TAG_JS if _is_cfb27_game(ctrl) else ""}
 </script>
 </body>
 </html>
@@ -2292,6 +2311,78 @@ def _call_variation(ctrl: LivePlayController) -> str:
         return rest
     rec = ctrl._pending_recommendation() or {}
     return rec.get("variation_block") or ""
+
+
+def _tag_chips_html(ctrl: LivePlayController) -> str:
+    """CFB 27 only: one-tap optional tag chips that fill the "they ran" box. Never required to submit."""
+    if not _is_cfb27_game(ctrl):
+        return ""
+    from cfb_coach.cfb_scheme.tags import chips
+
+    def row(side: str, label: str) -> str:
+        btns = "".join(
+            f'<button type="button" class="tagchip" data-v="{_esc(c["value"])}" data-k="{_esc(c["key"])}" '
+            f'title="hotkey {_esc(c["key"])}">{_esc(c["code"])}<sup style="opacity:.55;margin-left:.2em">{_esc(c["key"])}</sup></button>'
+            for c in chips(side)
+        )
+        return (f'<div class="row tagrow" id="tag-chips-{side[0]}" data-side="{side}" style="display:none">'
+                f'<label title="Optional. One tap; leave it alone and the snap logs as before.">{label}</label>'
+                f'<div style="display:flex;gap:.35rem;flex-wrap:wrap">{btns}</div></div>')
+
+    return (
+        '<div id="tag-chips">'
+        + row("defense", "their play (tap)")
+        + row("offense", "their coverage (tap)")
+        + '<div class="mw" id="tag-note" style="font-size:.8rem;opacity:.75">optional · tap a chip or press its number '
+          '(when not typing) · tap again to clear</div>'
+        + '<div class="mw" id="spot-warning" style="color:#d29922;display:none"></div>'
+        + "</div>"
+        + "<style>.tagchip{padding:.35rem .6rem;border-radius:999px;border:1px solid #30363d;background:#161b22;"
+          "color:#c9d1d9;font-size:.95rem;cursor:pointer}.tagchip.on{background:#1f6feb;border-color:#58a6ff;color:#fff}</style>"
+    )
+
+
+# Plain JS (not an f-string). Chips only ever fill the existing "they ran" box.
+_TAG_JS = r"""
+(function () {
+  const box = document.getElementById("tag-chips");
+  if (!box) return;
+  const their = document.getElementById("their");
+  function visibleRow() {
+    return Array.from(box.querySelectorAll(".tagrow")).find(r => r.style.display !== "none") || null;
+  }
+  function mark() {
+    box.querySelectorAll(".tagchip").forEach(b => b.classList.toggle("on", their.value.trim() === b.dataset.v));
+  }
+  function pick(btn) {
+    their.value = their.value.trim() === btn.dataset.v ? "" : btn.dataset.v;
+    mark();
+  }
+  box.querySelectorAll(".tagchip").forEach(b => b.addEventListener("click", () => pick(b)));
+  their.addEventListener("input", mark);
+  document.addEventListener("keydown", ev => {
+    const t = ev.target;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    const row = visibleRow();
+    if (!row) return;
+    const btn = Array.from(row.querySelectorAll(".tagchip")).find(b => b.dataset.k === ev.key);
+    if (btn) { ev.preventDefault(); pick(btn); }
+  });
+  window.renderTagChips = function (st, data) {
+    const side = st ? st.tag_side : null;
+    // .row is display:flex, which beats the hidden attribute, so toggle display directly.
+    box.querySelectorAll(".tagrow").forEach(r => { r.style.display = (side && r.dataset.side === side) ? "" : "none"; });
+    mark();
+    const w = document.getElementById("spot-warning");
+    if (w && data !== undefined) { w.textContent = (data && data.spot_warning) || ""; w.style.display = w.textContent ? "" : "none"; }
+  };
+  const origRender = window.renderState;
+  if (typeof origRender === "function") {
+    window.renderState = function (st) { origRender(st); window.renderTagChips(st); };
+  }
+})();
+"""
 
 
 def _is_cfb27_game(ctrl: LivePlayController) -> bool:

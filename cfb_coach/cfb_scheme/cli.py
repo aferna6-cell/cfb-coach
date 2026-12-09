@@ -127,7 +127,12 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     from cfb_coach.last_snap import LastSnapBook
     from cfb_coach.madden.model.inference import bind_opp_look
 
+    from cfb_coach.cfb_scheme import tags as snap_tags
+
     snap_book = LastSnapBook(db, oid, parse_situation)
+    print("Optional one-word tag after a result (never required): defense -> run rpo screen quick mesh cross "
+          "flood verts · offense -> c0 c1 c2 c2m c3 c4 c6 c9 tampa blitz  (or on the result line: '+7 c3')")
+    pending_tag: str | None = None
     default_side = "offense"
     last_call = None
     last_cov = last_concept = None
@@ -164,10 +169,25 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
             if msg is not None:
                 print(msg)
                 continue
+            tag_side = getattr(snap_book.call, "side", None) or default_side
+            tag_word = raw.split(" ", 1)[1].strip() if low.startswith(("t ", "tag ")) else raw
+            if snap_book.call is not None and snap_tags.is_tag(tag_word, tag_side):
+                if snap_book.logged_id is not None:
+                    stored = snap_tags.tag_snap(db, snap_book.logged_id, tag_side, tag_word, oid, snap_book.sit)
+                    print(f"  tagged last snap: {stored}")
+                else:
+                    pending_tag = tag_word
+                    print(f"  tag '{snap_tags.expand(tag_word, tag_side)}' saved — it lands with the result")
+                continue
             note_raw = raw.split(" ", 1)[1].strip() if low.startswith(("result ", "log ")) else raw
+            note_raw = snap_tags.expand_result_tail(note_raw, tag_side)
             noted = snap_book.handle(note_raw)
             if noted is not None:
                 print(noted)
+                if pending_tag and snap_book.logged_id is not None:
+                    stored = snap_tags.tag_snap(db, snap_book.logged_id, tag_side, pending_tag, oid, snap_book.sit)
+                    print(f"  tagged: {stored}")
+                pending_tag = None
                 continue
             sit = parse_situation(raw, default_side=default_side)
             bind_opp_look(sit, raw=raw)
@@ -186,6 +206,8 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
             if sit.concept_hint and sit.side == "defense":
                 last_concept = sit.concept_hint
             snap_book.remember_call(call, sit, opp_look=logged_look)
+            pending_tag = None
+            print(snap_tags.hint_line(sit.side))
     finally:
         db.close()
     return 0
