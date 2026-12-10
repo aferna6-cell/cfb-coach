@@ -53,10 +53,59 @@ class LogRow:
             "look": self.look,
             "call_text": self.call_text,
             "side": self.side,
+            "variation": _variation_from_call_text(self.call_text),
             "label": f"{self.formation} — {self.play}"
+            + (f" · {_variation_from_call_text(self.call_text)}" if _variation_from_call_text(self.call_text) else "")
             + (f" · {self.result}" if self.result else "")
             + (f" vs {self.look}" if self.look else ""),
         }
+
+
+_VARIATION_RE = re.compile(r"VARIATION: (.+?) \[([a-z0-9_]+)\]")
+
+
+def _variation_from_call_text(text: str | None) -> str | None:
+    """civil_scheme_only call lines carry 'VARIATION: <name> [<id>]' (owner t336u/t338u)."""
+    m = _VARIATION_RE.search(text or "")
+    return f"{m.group(1)} [{m.group(2)}]" if m else None
+
+
+def _scheme_variation(call: Any) -> dict[str, Any] | None:
+    """The civil-book variation shown under the big blue call (owner t338u, t530u, t531u).
+
+    Same terse shape for Madden and CFB 27, offense and defense: a short variant tag next to the
+    play, then MACRO (name only, never its steps), USER, and the remaining adjustments one per line.
+    """
+    from cfb_coach.madden.scheme import display as dp
+    sv = getattr(call, "scheme_variant", None)
+    if isinstance(sv, dict) and sv.get("status") == "CALL":
+        disp = sv.get("display") or {"macro": None, "user": None,
+                                     "lines": [dp.clean_step(x) for x in sv.get("adjustment_lines") or []]}
+        return {"name": sv.get("variant_name"), "id": sv.get("variant_id"),
+                "label": dp.short_variant(sv.get("variant_name"), sv.get("base_play")) or None,
+                "adjustments": list(disp.get("lines") or []), "block": dp.block_text(disp)}
+    rd = getattr(call, "ravens_defense", None)
+    if isinstance(rd, dict) and rd.get("status") == "CALL":
+        from cfb_coach.madden.ravens_defense import presnap as ps
+        payload = rd.get("presnap") or ps.collect(rd)
+        raw = rd.get("candidate_raw") or {}
+        user = rd.get("user") or {}
+        user_txt = user.get("user") if user.get("status") == "LIVE_VALID" else raw.get("suggested_user")
+        macro = rd.get("macro_display")
+        disp = dp.defense_display(list(payload.get("lines") or []), macro, user_txt)
+        label = ps.variation_label(rd)
+        if label and ((macro and dp.clean_step(label) == dp.clean_step(macro))
+                      or "_" in label or label == "civil defense" or (label.startswith("base") and label.islower())):
+            label = None                               # package ids / "base coverage" say nothing new
+        return {"name": label, "id": (rd.get("candidate") or {}).get("call_id"),
+                "label": label, "adjustments": disp["lines"], "block": dp.block_text(disp)}
+    return None
+
+
+def _variation_block(v: dict[str, Any] | None) -> str:
+    if not v:
+        return ""
+    return str(v.get("block") or "")
 
 
 _RAW_DOWN = re.compile(
@@ -115,6 +164,8 @@ class LivePlayController:
     dynasty: str = "alabama"
     dynasty_label: str = ""  # e.g. "Ohio State (experimental)"
     dynasty_source: str = ""  # where the dynasty came from (--dynasty / latest prep / default)
+    # Madden online league tags for this game (league / user_team / opponent_team / ...); None elsewhere.
+    league_context: dict[str, Any] | None = None
     cpu_only: bool = False
     default_side: str = "offense"
     session_id: str = ""
@@ -143,6 +194,9 @@ class LivePlayController:
     # self-attested as following the final recommendation unless overridden.
     # This is user-reported evidence, NOT independently observed controller input.
     standing_execution_attestation: bool = False
+    # Online civil profile only: the standing commitment also covers a displayed Ravens civil-defense
+    # CALL (formation, play, required / optional macro). Never applies to NO_LEGAL_RAVENS_CALL.
+    standing_defense_attestation: bool = False
     # Explicit user-confirmed Madden action inventory; never generated from a proposal.
     madden_adjustment_loadout: Any | None = None
     madden_adjustment_confirmations: dict[str, Any] | None = None
@@ -150,6 +204,13 @@ class LivePlayController:
     # Durable HTTP idempotency: request_key -> last response (also persisted in DB).
     _idempotency_mem: dict[str, dict[str, Any]] = field(default_factory=dict)
     pending_opp_look: str | None = None
+    # "madden": the Madden live page and flow (layout, call display, verify, logging hooks). Madden brands
+    # always get it; the CFB 27 civil dynasty opts in (Aidan t526u: "exactly like the madden model").
+    layout: str = ""
+
+    @property
+    def madden_ui(self) -> bool:
+        return self.layout == "madden" or str(self.brand).lower().startswith("madden")
 
     def book_state(self) -> dict[str, Any] | None:
         if self.book_info is None:
@@ -175,14 +236,15 @@ class LivePlayController:
         except Exception:  # noqa: BLE001 — a failed recovery must not block the new game
             pass
         sess = start_session(
-            self.opponent_id, dynasty=self.dynasty, db=self.db, notes="html-live"
+            self.opponent_id, dynasty=self.dynasty, db=self.db, notes="html-live",
+            league=self.league_context,
         )
         self.session_id = sess.session_id
         try:
             arm_session_exit(self.db, self.session_id)
         except Exception:  # noqa: BLE001 — live play still runs if the handler cannot arm
             pass
-        if str(self.brand).lower().startswith("madden"):
+        if self.madden_ui:
             try:
                 from cfb_coach.madden.model.call_outcome_log import record_session_run_config
 
@@ -199,6 +261,9 @@ class LivePlayController:
             "dynasty": self.dynasty,
             "dynasty_label": self.dynasty_label or self.dynasty,
             "dynasty_source": self.dynasty_source,
+            "opponent_team": (self.league_context or {}).get("opponent_team"),
+            "user_team": (self.league_context or {}).get("user_team"),
+            "league": (self.league_context or {}).get("league"),
             "call_text": self.call_text,
             "heard": self.heard,
             "cpu_only": self.cpu_only,
@@ -224,6 +289,7 @@ class LivePlayController:
             "execution_verify": bool(self.enable_execution_verify),
             "standing_execution_attestation": bool(self.standing_execution_attestation),
             "pending_recommendation": self._pending_recommendation(),
+            "gun_path": _gun_path(self),
             "pending_offense_action": self._pending_offense_action(),
             # Conditional IF-look advice is not an executed/recommended action.
             "conditional_action": (
@@ -232,17 +298,32 @@ class LivePlayController:
             ),
             "ml_experimental": self._ml_experimental_state(),
             "qb_reads": self._qb_reads_state(),
+            **self._tag_state(),
         }
+
+    def _tag_state(self) -> dict[str, Any]:
+        """CFB 27 only: side of the snap the next submit closes, so the page shows the right tag chips."""
+        if not _is_cfb27_game(self):
+            return {}
+        side = None
+        if self.last_call is not None and not self.ended:
+            side = "defense" if str(getattr(self.last_call, "side", "") or "").startswith("d") else "offense"
+        return {"tag_side": side}
 
     def _pending_recommendation(self) -> dict[str, Any] | None:
         call = self.last_call
         if call is None or self.ended:
             return None
+        var = _scheme_variation(call)
+        formation = getattr(call, "formation", None)
         return {
-            "formation": getattr(call, "formation", None),
+            "formation": formation,
             "play": getattr(call, "play", None),
             "macro": getattr(call, "macro", None),
             "side": getattr(call, "side", None),
+            "variation": var["label"] if var else None,
+            "variation_block": _variation_block(var) or None,
+            "gun_path": _gun_path(self),
         }
 
     def _pending_offense_action(self) -> dict[str, Any] | None:
@@ -307,6 +388,9 @@ class LivePlayController:
         call = self.last_call
         if call is None or self.ended or not str(getattr(call, "side", "") or "offense").startswith("o"):
             return None
+        guide = getattr(call, "guide_reads", None)
+        if isinstance(guide, dict):  # CFB 27 civil book: guide tips verbatim, or an explicit "none in the guide"
+            return dict(guide)
         info = getattr(call, "ml_experimental", None)
         ra = info.get("route_aware") if isinstance(info, dict) else None
         if not isinstance(ra, dict):
@@ -704,11 +788,23 @@ class LivePlayController:
             and str(executed_status or "unknown").strip().lower() == "unknown"
             and str(getattr(self.last_call, "side", "")).startswith("o")
         )
+        rd = getattr(self.last_call, "ravens_defense", None)
+        ravens_attested = bool(
+            self.standing_defense_attestation
+            and not verify_touched
+            and str(executed_status or "unknown").strip().lower() == "unknown"
+            and str(getattr(self.last_call, "side", "")).startswith("d")
+            and isinstance(rd, dict) and rd.get("status") == "CALL"
+        )
         if standing_attested:
             executed_status = "used_recommended"
             verify_touched = True
             applied_recommended_action = self._pending_offense_action() is not None
             confirmed_no_adjustment = not applied_recommended_action
+        if ravens_attested:
+            executed_status = "used_recommended"
+            verify_touched = True
+            standing_attested = True
 
         # Only an action actually offered with the final call can be
         # explicitly confirmed. A stale hidden checkbox must not fabricate it.
@@ -739,8 +835,9 @@ class LivePlayController:
             executed_play=executed_play,
             executed_macro=executed_macro,
             applied_recommended_macro=(
+                True if ravens_attested else
                 applied_recommended_action
-                if str(self.brand).lower().startswith("madden") else None
+                if self.madden_ui else None
             ),
             verify_touched=verify_touched,
         )
@@ -908,7 +1005,8 @@ class LivePlayController:
             from cfb_coach.madden.model.offense_adjustment_designer import validate_live_call
             validate_live_call(self.db, call, opponent_id=self.opponent_id,
                                confirmations=self.madden_adjustment_confirmations,
-                               loadout=self.madden_adjustment_loadout)
+                               loadout=self.madden_adjustment_loadout,
+                               yardline=getattr(sit, "yardline", None))
         return call
 
     def call_only(
@@ -1049,6 +1147,10 @@ class LivePlayController:
             logged = None
             closed_sit = self.last_sit
             if self.last_call is not None and (outcome or "").strip():
+                if their and _is_cfb27_game(self):
+                    from cfb_coach.cfb_scheme.tags import expand as _expand_tag
+
+                    their = _expand_tag(their, getattr(self.last_call, "side", None) or self.default_side)
                 logged = self._log_pending_result(
                     outcome,
                     their=their,
@@ -1091,7 +1193,7 @@ class LivePlayController:
                 heard = format_heard(sit)
             except Exception:
                 heard = getattr(sit, "label", sit_raw)
-            self._warn_spot_conflict(sit)
+            spot_warning = self._warn_spot_conflict(sit)
             # Game-clock evidence must arrive BEFORE inference, not after the call.
             self._stamp_live_context(sit, game_clock, fresh=game_clock_fresh)
             call = self._make(sit)
@@ -1116,6 +1218,8 @@ class LivePlayController:
                 "heard": heard,
                 "state": self.state(),
             }
+            if spot_warning and _is_cfb27_game(self):
+                out["spot_warning"] = spot_warning
             return self._idempotency_put(request_key, "/api/result_call", out)
 
     def end_game(
@@ -1236,7 +1340,7 @@ class LivePlayController:
                 )
             )
             diag_txt = ""
-            if str(self.brand).lower().startswith("madden"):
+            if self.madden_ui:
                 try:
                     from cfb_coach.madden.model.postgame_diagnostics import (
                         format_diagnostics,
@@ -1336,7 +1440,8 @@ def _esc(s: Any) -> str:
 
 
 def render_live_html(ctrl: LivePlayController) -> str:
-    compact_madden = str(ctrl.brand).lower().startswith("madden")
+    compact_madden = ctrl.madden_ui
+    civil_book = "civil book" in str(ctrl.brand).lower()
     brand = _esc(ctrl.brand)
     sc = ctrl.live_score
     us_v = "" if sc is None else str(sc.us)
@@ -1366,6 +1471,8 @@ def render_live_html(ctrl: LivePlayController) -> str:
     color: var(--call); margin: .2rem 0 .35rem; white-space: pre-wrap; word-break: break-word; }}
   .action-now {{ font-size: 1.05rem; font-weight: 700; color: var(--fg);
     margin: 0 0 .85rem; white-space: pre-wrap; }}
+  .call-details {{ font-size: 1rem; font-weight: 400; line-height: 1.45;
+    color: var(--fg); margin: 0 0 .85rem; white-space: pre-wrap; word-break: break-word; }}
   section {{ background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
     padding: .75rem .9rem; margin: .75rem 0; }}
   section h2 {{ margin: 0 0 .55rem; font-size: .75rem; letter-spacing: .06em;
@@ -1407,11 +1514,15 @@ def render_live_html(ctrl: LivePlayController) -> str:
   #live-admin {{ margin-top: 1rem; color: var(--muted); }}
   #live-admin > summary {{ cursor: pointer; font-size: .8rem; padding: .5rem 0; }}
   #call {{ margin: .65rem 0 1.15rem; }}
+  .gun-path {{ font-size: 1rem; color: #9aa4b2; font-weight: 400;
+    margin: 2px 0 10px 0; }}
+  .gun-path:empty {{ display: none; margin: 0; }}
+  #call:has(+ .gun-path:not(:empty)) {{ margin-bottom: .2rem; }}
   .qbreads {{ margin: -.4rem 0 1rem; padding: .5rem .75rem; border-left: 4px solid #4a90d9; background: rgba(74,144,217,.10); }}
   .qbreads .qbl {{ font-size: .8rem; font-weight: 700; letter-spacing: .04em; opacity: .85; }}
-  .qbreads ol {{ margin: .25rem 0 0; padding-left: 0; list-style: none; font-size: 1.25rem; font-weight: 700; }}
-  .qbreads li {{ margin: .15rem 0; }} .qbreads li b {{ display: inline-block; min-width: 3.2rem; }}
-  .qbreads .qbn {{ font-size: .95rem; opacity: .85; }}
+  .qbreads ol {{ margin: .25rem 0 0; padding-left: 0; list-style: none; font-size: 1rem; font-weight: 400; }}
+  .qbreads li {{ margin: .15rem 0; }} .qbreads li b {{ display: inline-block; min-width: 3.2rem; font-weight: 400; }}
+  .qbreads .qbn {{ font-size: 1rem; font-weight: 400; opacity: .85; }}
 </style>
 </head>
 <body>
@@ -1420,7 +1531,9 @@ def render_live_html(ctrl: LivePlayController) -> str:
   <div class="dyn" id="dyn"{' hidden' if compact_madden else ''}>{_dyn_line(ctrl)}</div>
   <div class="heard" id="heard"{' hidden' if compact_madden else ''}>vs {_esc(ctrl.opponent_id)}</div>
   <div class="call" id="call"{' aria-live="polite"' if compact_madden else ''}>{_esc(_call_main(ctrl))}</div>
-  {'<section id="qb-reads" class="qbreads" aria-live="polite"><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ''}
+  <div class="gun-path" id="gun-path">{_esc(_gun_path(ctrl))}</div>
+  <div class="call-details" id="call-variation"{'' if _call_variation(ctrl) else ' hidden'}>{_esc(_call_variation(ctrl))}</div>
+  {'<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if compact_madden else ('<section id="qb-reads" class="qbreads" aria-live="polite" hidden><div id="qb-reads-label" class="qbl"></div><ol id="qb-reads-list"></ol><div id="qb-reads-note" class="qbn"></div></section>' if civil_book else '')}
   {_macro_box_html(None if compact_madden else ctrl.macro_state())}
   {"""<div id="offense-action-now" class="action-now" hidden></div>
   <div id="conditional-action-now" class="action-now" hidden></div>
@@ -1459,6 +1572,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
       <label title="Their call on the snap you just logged: their coverage/blitz when you had the ball, their concept when they had it">they ran</label>
       <input class="wide" id="their" placeholder="cover 6 · A-gap blitz · cross wheels · mesh · fill it on TDs too"/>
     </div>
+    {_tag_chips_html(ctrl)}
     <div id="exec-verify" hidden>
       <h2 style="margin-top:.85rem">What I ran <span style="font-weight:500;text-transform:none;letter-spacing:0">(optional — leave this alone and the snap stays unknown)</span></h2>
       <div class="row" id="exec-radios" style="gap:.75rem;flex-wrap:wrap">
@@ -1586,15 +1700,25 @@ $("game-clock").addEventListener("input", () => {{ clockTyped = true; }});
 
 function setErr(msg) {{ $("err").textContent = msg || ""; }}
 
+function splitLiveCall(txt) {{
+  const lines = (txt || "").split("\\n");
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  if (i >= lines.length) return {{main: txt || "", rest: ""}};
+  const rest = lines.slice(i + 1).join("\\n").replace(/^\\n+|\\n+$/g, "");
+  return {{main: lines[i], rest: rest}};
+}}
+
 function renderQbReads(q) {{
   const box = $("qb-reads");
   if (!box) return;
   const list = $("qb-reads-list");
   list.textContent = "";
-  box.hidden = !q;
-  $("qb-reads-label").textContent = q ? "QB READS \u00b7 " + q.label : "";
-  $("qb-reads-note").textContent = q ? ((q.reads && q.reads.length ? (q.basis || "") : (q.note || ""))) : "";
-  if (!q) return;
+  const hasReads = !!(q && q.reads && q.reads.length);
+  box.hidden = !hasReads;
+  $("qb-reads-label").textContent = hasReads ? "READS" + (q.label ? " \u00b7 " + q.label : "") : "";
+  $("qb-reads-note").textContent = hasReads ? (q.basis || "") : "";
+  if (!hasReads) return;
   (q.reads || []).forEach(r => {{
     const li = document.createElement("li");
     const b = document.createElement("b");
@@ -1605,21 +1729,42 @@ function renderQbReads(q) {{
   }});
 }}
 
+function renderGunPath(st) {{
+  const box = $("gun-path");
+  if (!box) return;
+  const rec = st && st.pending_recommendation;
+  const txt = (st && st.gun_path) || (rec && rec.gun_path) || "";
+  box.textContent = txt;
+}}
+
 function renderState(st) {{
   if (!st) return;
+  renderGunPath(st);
   if (compactMadden) {{
     const rec = st.pending_recommendation;
     $("call").textContent = rec && rec.formation && rec.play
-      ? rec.formation + " — " + rec.play
+      ? rec.formation + " — " + rec.play + (rec.variation ? " · " + rec.variation : "")
       : (st.ended ? "GAME OVER" : "Waiting for next play");
+    const varBox = $("call-variation");
+    if (varBox) {{
+      const vb = rec && rec.variation_block ? rec.variation_block : "";
+      varBox.textContent = vb; varBox.hidden = !vb;
+    }}
     renderMacro(null);
     renderQbReads(st.qb_reads);
     const mlBox = $("ml-experimental");
     if (mlBox) {{ mlBox.hidden = true; mlBox.textContent = ""; }}
   }} else {{
     let callTxt = st.call_text || "";
-    if (st.macro) callTxt = callTxt.split("\\n").filter(l => !l.trim().startsWith("MACRO:")).join("\\n");  // shown in #macro-box
-    $("call").textContent = callTxt;
+    if ($("qb-reads")) renderQbReads(st.qb_reads && String(st.qb_reads.status || "").startsWith("guide") ? st.qb_reads : null);
+    if (st.macro) callTxt = callTxt.split("\\n").filter(l => !l.trim().startsWith("MACRO:") && !l.trim().startsWith("ADJ:")).join("\\n");  // shown in #macro-box
+    const parts = splitLiveCall(callTxt);
+    $("call").textContent = parts.main;
+    const varBox = $("call-variation");
+    if (varBox) {{
+      varBox.textContent = parts.rest;
+      varBox.hidden = !parts.rest;
+    }}
     renderMacro(st.macro);
     const mlBox = $("ml-experimental");
     if (mlBox) {{
@@ -1655,8 +1800,10 @@ function renderState(st) {{
   const actionNow = $("offense-action-now");
   const actionPanel = $("offense-action-panel");
   const actionConfirmRow = $("action-confirm-row");
+  // The civil-book adjustments are already listed under the call: no second "set by hand" box.
+  const shownInBlock = !!(st.pending_recommendation && st.pending_recommendation.variation_block);
   if (actionNow) {{
-    actionNow.hidden = !act;
+    actionNow.hidden = !act || shownInBlock;
     actionNow.textContent = act ? (act.buttons || act.label || "") : "";
   }}
   // This is an optional IF-look note, not a recommendation to attest as executed.
@@ -1670,7 +1817,7 @@ function renderState(st) {{
       : "";
   }}
   if (actionPanel) {{
-    actionPanel.hidden = !act;
+    actionPanel.hidden = !act || shownInBlock;
     if (act) {{
       $("offense-action-label").textContent = act.label || act.id || "";
       $("offense-action-buttons").textContent = act.why || act.buttons || "";
@@ -1697,7 +1844,7 @@ function renderState(st) {{
   }} else {{
     log.innerHTML = st.log.map(r => {{
       const look = r.look ? " vs " + r.look : "";
-      return "<div><b>" + (r.formation||"?") + " — " + (r.play||"?") + "</b> · "
+      return "<div><b>" + (r.formation||"?") + " — " + (r.play||"?") + (r.variation ? " · " + r.variation : "") + "</b> · "
         + (r.result||"") + look + "</div>";
     }}).join("");
     log.scrollTop = log.scrollHeight;
@@ -2001,6 +2148,7 @@ $("btn-submit").addEventListener("click", async () => {{
       return await apiAction("/api/result_call", body);
     }});
     if (!data) return; // double-click ignored
+    if (window.renderTagChips) window.renderTagChips(data.state, data);
     outcomeChoice = "";
     $("outcome-text").value = "";
     $("game-clock").value = "";
@@ -2100,6 +2248,7 @@ $("btn-book-apply").addEventListener("click", async () => {{
 }});
 
 fetch("/api/state").then(r => r.json()).then(st => renderState(st)).catch(() => {{}});
+{_TAG_JS if _is_cfb27_game(ctrl) else ""}
 </script>
 </body>
 </html>
@@ -2119,22 +2268,135 @@ def _dyn_line(ctrl: LivePlayController) -> str:
     return f"{_esc(b.get('context_label') or 'Dynasty')}: <b>{_esc(ctrl.dynasty_label or ctrl.dynasty)}</b> · Book: <b>{_esc(bk)}</b>{src}"
 
 
+def _cfb_pad_text(ctrl: LivePlayController) -> str:
+    """CFB live pad, with MACRO/ADJ lines stripped when the macro box is showing them."""
+    txt = ctrl.call_text or ""
+    if ctrl.macro_state():
+        txt = "\n".join(
+            ln for ln in txt.split("\n")
+            if not ln.strip().startswith(("MACRO:", "ADJ:"))
+        )
+    return txt
+
+
+def _split_live_call_text(text: str) -> tuple[str, str]:
+    """Play-call line stays big; variation, adjustments, reads, and notes stay small."""
+    lines = (text or "").split("\n")
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i >= len(lines):
+        return (text or ""), ""
+    rest = "\n".join(lines[i + 1:]).strip("\n")
+    return lines[i], rest
+
+
 def _call_main(ctrl: LivePlayController) -> str:
-    """Madden gets formation/play only; CFB keeps its existing macro-rich pad."""
-    if not str(ctrl.brand).lower().startswith("madden"):
-        txt = ctrl.call_text or ""
-        if ctrl.macro_state():
-            txt = "\n".join(
-                ln for ln in txt.split("\n")
-                if not ln.strip().startswith(("MACRO:", "ADJ:"))
-            )
-        return txt
+    """Madden gets formation/play only; CFB shows only the OFFENSE/DEFENSE play-call line."""
+    if not ctrl.madden_ui:
+        main, _rest = _split_live_call_text(_cfb_pad_text(ctrl))
+        return main
     recommendation = ctrl._pending_recommendation()
     if recommendation:
         formation, play = recommendation.get("formation"), recommendation.get("play")
         if formation and play:
-            return f"{formation} — {play}"
+            var = recommendation.get("variation")
+            return f"{formation} — {play}" + (f" · {var}" if var else "")
     return "GAME OVER" if ctrl.ended else "Waiting for next play"
+
+
+def _call_variation(ctrl: LivePlayController) -> str:
+    if not ctrl.madden_ui:
+        _main, rest = _split_live_call_text(_cfb_pad_text(ctrl))
+        return rest
+    rec = ctrl._pending_recommendation() or {}
+    return rec.get("variation_block") or ""
+
+
+def _tag_chips_html(ctrl: LivePlayController) -> str:
+    """CFB 27 only: one-tap optional tag chips that fill the "they ran" box. Never required to submit."""
+    if not _is_cfb27_game(ctrl):
+        return ""
+    from cfb_coach.cfb_scheme.tags import chips
+
+    def row(side: str, label: str) -> str:
+        btns = "".join(
+            f'<button type="button" class="tagchip" data-v="{_esc(c["value"])}" data-k="{_esc(c["key"])}" '
+            f'title="hotkey {_esc(c["key"])}">{_esc(c["code"])}<sup style="opacity:.55;margin-left:.2em">{_esc(c["key"])}</sup></button>'
+            for c in chips(side)
+        )
+        return (f'<div class="row tagrow" id="tag-chips-{side[0]}" data-side="{side}" style="display:none">'
+                f'<label title="Optional. One tap; leave it alone and the snap logs as before.">{label}</label>'
+                f'<div style="display:flex;gap:.35rem;flex-wrap:wrap">{btns}</div></div>')
+
+    return (
+        '<div id="tag-chips">'
+        + row("defense", "their play (tap)")
+        + row("offense", "their coverage (tap)")
+        + '<div class="mw" id="tag-note" style="font-size:.8rem;opacity:.75">optional · tap a chip or press its number '
+          '(when not typing) · tap again to clear</div>'
+        + '<div class="mw" id="spot-warning" style="color:#d29922;display:none"></div>'
+        + "</div>"
+        + "<style>.tagchip{padding:.35rem .6rem;border-radius:999px;border:1px solid #30363d;background:#161b22;"
+          "color:#c9d1d9;font-size:.95rem;cursor:pointer}.tagchip.on{background:#1f6feb;border-color:#58a6ff;color:#fff}</style>"
+    )
+
+
+# Plain JS (not an f-string). Chips only ever fill the existing "they ran" box.
+_TAG_JS = r"""
+(function () {
+  const box = document.getElementById("tag-chips");
+  if (!box) return;
+  const their = document.getElementById("their");
+  function visibleRow() {
+    return Array.from(box.querySelectorAll(".tagrow")).find(r => r.style.display !== "none") || null;
+  }
+  function mark() {
+    box.querySelectorAll(".tagchip").forEach(b => b.classList.toggle("on", their.value.trim() === b.dataset.v));
+  }
+  function pick(btn) {
+    their.value = their.value.trim() === btn.dataset.v ? "" : btn.dataset.v;
+    mark();
+  }
+  box.querySelectorAll(".tagchip").forEach(b => b.addEventListener("click", () => pick(b)));
+  their.addEventListener("input", mark);
+  document.addEventListener("keydown", ev => {
+    const t = ev.target;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    const row = visibleRow();
+    if (!row) return;
+    const btn = Array.from(row.querySelectorAll(".tagchip")).find(b => b.dataset.k === ev.key);
+    if (btn) { ev.preventDefault(); pick(btn); }
+  });
+  window.renderTagChips = function (st, data) {
+    const side = st ? st.tag_side : null;
+    // .row is display:flex, which beats the hidden attribute, so toggle display directly.
+    box.querySelectorAll(".tagrow").forEach(r => { r.style.display = (side && r.dataset.side === side) ? "" : "none"; });
+    mark();
+    const w = document.getElementById("spot-warning");
+    if (w && data !== undefined) { w.textContent = (data && data.spot_warning) || ""; w.style.display = w.textContent ? "" : "none"; }
+  };
+  const origRender = window.renderState;
+  if (typeof origRender === "function") {
+    window.renderState = function (st) { origRender(st); window.renderTagChips(st); };
+  }
+})();
+"""
+
+
+def _is_cfb27_game(ctrl: LivePlayController) -> bool:
+    # Click paths are CFB 27 only; Madden brands never match.
+    brand = str(getattr(ctrl, "brand", "") or "").lower()
+    return brand.startswith("cfb") or "civil book" in brand
+
+
+def _gun_path(ctrl: LivePlayController) -> str:
+    # Small gray Shotgun click line under the big blue call, or ''.
+    if not _is_cfb27_game(ctrl) or ctrl.ended or ctrl.last_call is None:
+        return ""
+    from cfb_coach.madden.scheme import display as dp
+    return dp.gun_click_path(getattr(ctrl.last_call, "formation", None))
 
 
 def _macro_box_html(m: dict[str, Any] | None) -> str:

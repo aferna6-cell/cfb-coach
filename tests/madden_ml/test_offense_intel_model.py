@@ -419,6 +419,9 @@ def test_existing_files_are_only_modified_where_the_integration_needs_it():
         # Issue #116 priority 1: the existing post-play form's typed "they ran" text is kept in one additive nullable column
         # (snaps.coverage_typed) instead of being lost; capture path + schema + dataset row only.
         "cfb_coach/db.py", "cfb_coach/last_snap.py", "cfb_coach/madden/model/dataset.py",
+        # t550u CFB season review: opt-in lead_lean_late_only flag in game_score.classify (CFB 27 civil only; Madden
+        # never sets it, so its prevent/protect rule is unchanged).
+        "cfb_coach/game_score.py",
         # Issue #120: additive formation policy (no removals before the 15 cap) in the designer + CLI flag.
         "cfb_coach/madden/model/offense_designer.py", "cfb_coach/madden/model/cli.py",
         # Issue #124: football priors wired into the live ranker, the decision search and the QB-read card (opt-in, default off).
@@ -430,6 +433,12 @@ def test_existing_files_are_only_modified_where_the_integration_needs_it():
         "tests/madden_ml/test_sprint41_blockers.py", "tests/madden_ml/test_sprint42_execution_recovery.py",
         "tests/madden_ml/test_sprint4_experimental.py", "tests/madden_ml/test_sprint6_model_primary_actions.py",
         "tests/madden_ml/test_wildcard_john_games.py", "tests/test_wildcard_john.py", "tests/madden_ml/test_wildcard_dual_ml.py",
+        # civil_scheme_only (26-variant Lions scheme mode): the offense-branch mode switch in make_call + call display,
+        # and the play --civil-scheme-only / --unrestricted-offense session flags. Defense branch untouched.
+        "cfb_coach/madden/playcaller.py", "cfb_coach/cli.py",
+        # Online league as the Chiefs (t348u/t350u): --franchise online profile (Lions primary unchanged) and
+        # additive league/user_team/opponent_team session tags on GameSession.
+        "cfb_coach/madden/franchise.py", "cfb_coach/session.py",
     }
     assert touched <= allowed, f"unexpected modifications: {sorted(touched - allowed)}"
 

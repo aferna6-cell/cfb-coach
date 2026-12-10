@@ -1,0 +1,12 @@
+{
+ "dynasty_id": "civil",
+ "aliases": ["civil", "utah", "custom"],
+ "label": "CFB 27 civil dynasty",
+ "team": "Utah",
+ "team_confirmed": false,
+ "team_note": "Team is config, not code: change it here or pass --team for one session (saved for next time).",
+ "offense_book": "offense_book.json",
+ "defense_book": "defense_book.json",
+ "defense_default_human": true,
+ "defense_default_cpu": false
+}

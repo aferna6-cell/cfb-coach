@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "source": "Aidan t539u: in-game Shotgun formation order. Index 0 is where the list opens.",
+  "order": [
+    "Gun Bunch Str Wide",
+    "Gun Bunch Spread Nasty",
+    "Gun Bunch TE Wk",
+    "Gun Ace Slot",
+    "Gun Bunch Str Offset",
+    "Gun Doubles Offset Wk",
+    "Gun Y Off Trips Nasty",
+    "Gun Doubles Flex Y Off Close",
+    "Gun Bunch Str Nasty",
+    "Gun Split Close",
+    "Gun Trips HB Wk",
+    "Gun Doubles Y Off",
+    "Gun Trio Offset Wk",
+    "Gun Bunch Quads Open",
+    "Gun Normal Y Off",
+    "Gun Y Off Trips Wk",
+    "Gun 5WR Tight",
+    "Gun Doubles",
+    "Gun Wing",
+    "Gun Normal Y Off Close",
+    "Gun Trips TE",
+    "Gun Bunch Quads Offset",
+    "Gun Y Off Trio Close",
+    "Gun Bunch X Nasty",
+    "Gun Bunch TE Str",
+    "Gun Deuce",
+    "Gun Wing HB Wk",
+    "Gun Doubles Y Off Wk",
+    "Gun Split Twins Offset",
+    "Gun Spread Y-Flex",
+    "Gun Trips TE Flex",
+    "Gun Bunch Y-Trips",
+    "Gun Ace",
+    "Gun Wing Trips Wk Nasty",
+    "Gun Trips X Nasty",
+    "Gun Tight",
+    "Gun Cluster",
+    "Gun Bunch",
+    "Gun Tight Doubles",
+    "Gun Trio HB Wk",
+    "Gun Empty Quads",
+    "Gun Bunch Open Offset",
+    "Gun Trio Y-Flex",
+    "Gun Tight Open"
+  ],
+  "aliases": {
+    "(multiple: Gun Deuce / Gun Wing)": "Gun Deuce"
+  },
+  "aidan_names": [
+    {
+      "said": "bunch str wide",
+      "formation": "Gun Bunch Str Wide"
+    },
+    {
+      "said": "bunch spread nasty",
+      "formation": "Gun Bunch Spread Nasty"
+    },
+    {
+      "said": "bunch te wk",
+      "formation": "Gun Bunch TE Wk"
+    },
+    {
+      "said": "ace slot",
+      "formation": "Gun Ace Slot"
+    },
+    {
+      "said": "bunch str offset",
+      "formation": "Gun Bunch Str Offset"
+    },
+    {
+      "said": "doubles offset wk",
+      "formation": "Gun Doubles Offset Wk"
+    },
+    {
+      "said": "y off trips nasty",
+      "formation": "Gun Y Off Trips Nasty"
+    },
+    {
+      "said": "doubles flex y off close",
+      "formation": "Gun Doubles Flex Y Off Close"
+    },
+    {
+      "said": "bunch str nasty",
+      "formation": "Gun Bunch Str Nasty"
+    },
+    {
+      "said": "split close",
+      "formation": "Gun Split Close"
+    },
+    {
+      "said": "trips hb wk",
+      "formation": "Gun Trips HB Wk"
+    },
+    {
+      "said": "doubles y off",
+      "formation": "Gun Doubles Y Off"
+    },
+    {
+      "said": "trio offset wk",
+      "formation": "Gun Trio Offset Wk"
+    },
+    {
+      "said": "bunch quads open",
+      "formation": "Gun Bunch Quads Open"
+    },
+    {
+      "said": "normal y off",
+      "formation": "Gun Normal Y Off"
+    },
+    {
+      "said": "y off trips wk",
+      "formation": "Gun Y Off Trips Wk"
+    },
+    {
+      "said": "5wr tight",
+      "formation": "Gun 5WR Tight"
+    },
+    {
+      "said": "doubles",
+      "formation": "Gun Doubles"
+    },
+    {
+      "said": "win",
+      "formation": "Gun Wing"
+    },
+    {
+      "said": "normal y off close",
+      "formation": "Gun Normal Y Off Close"
+    },
+    {
+      "said": "trips te",
+      "formation": "Gun Trips TE"
+    },
+    {
+      "said": "bunch quads offset",
+      "formation": "Gun Bunch Quads Offset"
+    },
+    {
+      "said": "y trio off close",
+      "formation": "Gun Y Off Trio Close"
+    },
+    {
+      "said": "bunch x nasty",
+      "formation": "Gun Bunch X Nasty"
+    },
+    {
+      "said": "bunch te str",
+      "formation": "Gun Bunch TE Str"
+    },
+    {
+      "said": "deuce",
+      "formation": "Gun Deuce"
+    },
+    {
+      "said": "wing hb wk",
+      "formation": "Gun Wing HB Wk"
+    },
+    {
+      "said": "doubles y off wk",
+      "formation": "Gun Doubles Y Off Wk"
+    },
+    {
+      "said": "split twins offset",
+      "formation": "Gun Split Twins Offset"
+    },
+    {
+      "said": "spread y flex",
+      "formation": "Gun Spread Y-Flex"
+    },
+    {
+      "said": "trips te flex",
+      "formation": "Gun Trips TE Flex"
+    },
+    {
+      "said": "vbunch y trips",
+      "formation": "Gun Bunch Y-Trips"
+    },
+    {
+      "said": "ace",
+      "formation": "Gun Ace"
+    },
+    {
+      "said": "wing trips nasty",
+      "formation": "Gun Wing Trips Wk Nasty"
+    },
+    {
+      "said": "trips x nasty",
+      "formation": "Gun Trips X Nasty"
+    },
+    {
+      "said": "tight",
+      "formation": "Gun Tight"
+    },
+    {
+      "said": "cluster",
+      "formation": "Gun Cluster"
+    },
+    {
+      "said": "bunch",
+      "formation": "Gun Bunch"
+    },
+    {
+      "said": "tight doubles",
+      "formation": "Gun Tight Doubles"
+    },
+    {
+      "said": "trio b wk",
+      "formation": "Gun Trio HB Wk"
+    },
+    {
+      "said": "empty quads",
+      "formation": "Gun Empty Quads"
+    },
+    {
+      "said": "bunch open offset",
+      "formation": "Gun Bunch Open Offset"
+    },
+    {
+      "said": "trio y flex",
+      "formation": "Gun Trio Y-Flex"
+    },
+    {
+      "said": "tight open",
+      "formation": "Gun Tight Open"
+    }
+  ]
+}
