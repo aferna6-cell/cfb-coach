@@ -13,11 +13,12 @@ DEFENSE_FILE = DATA_DIR / "defense_book.json"
 
 # Loader contract: counts of the committed books. A change here is a deliberate book change.
 # Contract after Aidan t542u (drop two Gun Bunch TE Wk plays with no macro steps) and t553u (+1 formation,
-# +11 plays, +19 variants from his "Updated CFB Offesne" PDF).
+# +11 plays, +19 variants from his "Updated CFB Offesne" PDF); t554u/t555u (Empty MTN Salem cut again,
+# two slash titles split into four plays).
 EXPECTED_FORMATIONS = 61
-EXPECTED_PLAYS = 186
-EXPECTED_VARIANTS = 266
-EXPECTED_CALLABLE = 266
+EXPECTED_PLAYS = 187
+EXPECTED_VARIANTS = 267
+EXPECTED_CALLABLE = 267
 EXPECTED_DEFENSE_CALLS = 17
 EXPECTED_DEFENSE_FORMATIONS = ("4-2-5 3 High", "4-2-5 Even")
 PLAY_FAMILIES = ("pass", "run", "rpo")

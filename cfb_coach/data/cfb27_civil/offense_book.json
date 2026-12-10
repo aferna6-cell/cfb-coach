@@ -8,9 +8,9 @@
  "name_verified_note": "Every name is name_verified=false until Aidan confirms it in game.",
  "counts": {
   "formations": 61,
-  "plays": 186,
-  "variants": 266,
-  "callable_variants": 266,
+  "plays": 187,
+  "variants": 267,
+  "callable_variants": 267,
   "flagged_not_callable": 0,
   "variants_with_guide_tips": 129
  },
@@ -5334,7 +5334,7 @@
   },
   {
    "formation": "Gun Y Off Trio Close",
-   "play_count": 6,
+   "play_count": 5,
    "plays": [
     {
      "play": "01 Trap",
@@ -5618,82 +5618,6 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
-      }
-     ]
-    },
-    {
-     "play": "Empty MTN Salem",
-     "variant_count": 1,
-     "variants": [
-      {
-       "variant_id": "cfb_gunyofftrioclose__emptymtnsalem__1",
-       "variant_name": "Empty MTN Salem 5",
-       "macro_label_visible": false,
-       "formation": "Gun Y Off Trio Close",
-       "base_play": "Empty MTN Salem",
-       "play_family": "pass",
-       "play_family_source": "derived_from_play_name",
-       "adjustments": [
-        {
-         "index": 1,
-         "target": "HB",
-         "action": "Streak",
-         "macro_marked": false,
-         "guide_text": "Streak HB"
-        },
-        {
-         "index": 2,
-         "target": "Point WR",
-         "action": "Streak",
-         "macro_marked": false,
-         "guide_text": "Streak Point WR"
-        },
-        {
-         "index": 3,
-         "target": "Iso WR",
-         "action": "Out Route",
-         "macro_marked": false,
-         "guide_text": "Out Route Iso WR"
-        },
-        {
-         "index": 4,
-         "target": null,
-         "action": "Or Slot Fade Iso WR",
-         "macro_marked": false,
-         "guide_text": "Or Slot Fade Iso WR"
-        }
-       ],
-       "guide_setup_text": [
-        "Streak HB",
-        "Streak Point WR",
-        "Out Route Iso WR",
-        "Or Slot Fade Iso WR"
-       ],
-       "guide_tips": null,
-       "guide_tips_possibly_truncated": false,
-       "read_progression_in_guide": false,
-       "expert_situation_tags": [],
-       "expert_coverage_tags": [],
-       "badges": [
-        "Dynasty Friendly"
-       ],
-       "field_zone": "any",
-       "source_schemes": [
-        "Iowa State Offense V2"
-       ],
-       "capture_count": 1,
-       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
-       "unadjusted_allowed": false,
-       "callable": true,
-       "excluded_reason": null,
-       "name_verified": false,
-       "verified_in_user_game": false,
-       "title_inferred": false,
-       "notes": [
-        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
-        "Name 'Empty MTN Salem 5' is the variant tab; the card shows no Macro line and no MACRO-tagged steps.",
-        "Step 4 is written 'Or Slot Fade Iso WR' (an alternative to step 3)."
-       ]
       }
      ]
     },
@@ -10889,7 +10813,7 @@
   },
   {
    "formation": "Gun Bunch Quads Offset",
-   "play_count": 5,
+   "play_count": 6,
    "plays": [
     {
      "play": "Duo",
@@ -10968,15 +10892,15 @@
      ]
     },
     {
-     "play": "Direct HB Blast / Direct Crack Sweep",
+     "play": "Direct HB Blast",
      "variant_count": 1,
      "variants": [
       {
-       "variant_id": "cfb_gunbunchquadsoffset__directhbblastdirectcracksweep__1",
+       "variant_id": "cfb_gunbunchquadsoffset__directhbblast__1",
        "variant_name": null,
        "macro_label_visible": false,
        "formation": "Gun Bunch Quads Offset",
-       "base_play": "Direct HB Blast / Direct Crack Sweep",
+       "base_play": "Direct HB Blast",
        "play_family": "run",
        "play_family_source": "derived_from_play_name",
        "adjustments": [
@@ -11014,7 +10938,59 @@
        "notes": [
         "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
         "Setup is only 'Hike' (no adjustments in the guide).",
-        "Title is written as one play 'Direct HB Blast / Direct Crack Sweep'; it may be two separate plays in the game menu."
+        "Aidan t554u: slash titles are two plays. The Civil.GG card 'Direct HB Blast / Direct Crack Sweep' is two separate plays, Direct HB Blast and Direct Crack Sweep; the card's steps ('Hike') are shown on both, nothing invented."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Direct Crack Sweep",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunbunchquadsoffset__directcracksweep__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Gun Bunch Quads Offset",
+       "base_play": "Direct Crack Sweep",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide).",
+        "Aidan t554u: slash titles are two plays. The Civil.GG card 'Direct HB Blast / Direct Crack Sweep' is two separate plays, Direct HB Blast and Direct Crack Sweep; the card's steps ('Hike') are shown on both, nothing invented."
        ]
       }
      ]
@@ -16334,18 +16310,18 @@
   },
   {
    "formation": "I Form Hulk",
-   "play_count": 1,
+   "play_count": 2,
    "plays": [
     {
-     "play": "HB ISO / HB Stretch",
+     "play": "HB ISO",
      "variant_count": 1,
      "variants": [
       {
-       "variant_id": "cfb_iformhulk__hbisohbstretch__1",
+       "variant_id": "cfb_iformhulk__hbiso__1",
        "variant_name": null,
        "macro_label_visible": false,
        "formation": "I Form Hulk",
-       "base_play": "HB ISO / HB Stretch",
+       "base_play": "HB ISO",
        "play_family": "run",
        "play_family_source": "derived_from_play_name",
        "adjustments": [
@@ -16384,7 +16360,60 @@
         "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
         "Setup is only 'Hike' (no adjustments in the guide).",
         "New formation 'I Form Hulk' (the book already has 'Power I Hulk', a different formation).",
-        "Title is written as one play 'HB ISO / HB Stretch'; it may be two separate plays in the game menu."
+        "Aidan t554u: slash titles are two plays. The Civil.GG card 'HB ISO / HB Stretch' is two separate plays, HB ISO and HB Stretch; the card's steps ('Hike') are shown on both, nothing invented."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "HB Stretch",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_iformhulk__hbstretch__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "I Form Hulk",
+       "base_play": "HB Stretch",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide).",
+        "New formation 'I Form Hulk' (the book already has 'Power I Hulk', a different formation).",
+        "Aidan t554u: slash titles are two plays. The Civil.GG card 'HB ISO / HB Stretch' is two separate plays, HB ISO and HB Stretch; the card's steps ('Hike') are shown on both, nothing invented."
        ]
       }
      ]
@@ -16502,6 +16531,48 @@
    "Gun Bunch Str Offset - Dagger (Dagger 1 = cfb_gunbunchstroffset__dagger__1; Dagger 2 = __2; Dagger 3 = __3)",
    "Gun Bunch Str Offset - Duo (cfb_gunbunchstroffset__duo__1)",
    "Gun Normal Y Off Close - MTN HB Swing (cfb_gunnormalyoffclose__mtnhbswing__1)"
+  ]
+ },
+ "owner_edits_t554u": {
+  "reason": "Aidan t554u: 'Keep it cut all plays with a slash are two plays'. t555u: comb the whole book for slash entries.",
+  "removed_plays_cut_again_t522u": [
+   {
+    "formation": "Gun Y Off Trio Close",
+    "play": "Empty MTN Salem"
+   }
+  ],
+  "removed_variant_ids": [
+   "cfb_gunyofftrioclose__emptymtnsalem__1"
+  ],
+  "slash_split": [
+   {
+    "formation": "Gun Bunch Quads Offset",
+    "from_play": "Direct HB Blast / Direct Crack Sweep",
+    "to_plays": [
+     "Direct HB Blast",
+     "Direct Crack Sweep"
+    ]
+   },
+   {
+    "formation": "I Form Hulk",
+    "from_play": "HB ISO / HB Stretch",
+    "to_plays": [
+     "HB ISO",
+     "HB Stretch"
+    ]
+   }
+  ],
+  "flagged_not_split": [
+   {
+    "entry": "(multiple: Gun Deuce / Gun Wing)",
+    "kind": "formation label",
+    "why": "placeholder label meaning the one play QB Zone is in either Gun Deuce or Gun Wing (setup lists the Gun Deuce and Gun Wing QB Zone versions); not a slash-named play"
+   },
+   {
+    "entry": "3 High C3 / C4",
+    "kind": "defense macro name",
+    "why": "one shared macro name for 3 Double Sky, Cover 4 Quarters and Tampa 2, not two plays"
+   }
   ]
  }
 }
