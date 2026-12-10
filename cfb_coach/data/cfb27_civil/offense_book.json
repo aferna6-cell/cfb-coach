@@ -7,10 +7,10 @@
  "source": "Aidan's CFB 27 offense Google Doc (Civil.GG screenshots + his typed lines); text transcribed by OCR",
  "name_verified_note": "Every name is name_verified=false until Aidan confirms it in game.",
  "counts": {
-  "formations": 60,
-  "plays": 175,
-  "variants": 247,
-  "callable_variants": 247,
+  "formations": 61,
+  "plays": 186,
+  "variants": 266,
+  "callable_variants": 266,
   "flagged_not_callable": 0,
   "variants_with_guide_tips": 129
  },
@@ -1303,7 +1303,7 @@
     },
     {
      "play": "Corner Strike",
-     "variant_count": 3,
+     "variant_count": 5,
      "variants": [
       {
        "variant_id": "cfb_gunbunchstroffset__cornerstrike__1",
@@ -1535,6 +1535,168 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
+      },
+      {
+       "variant_id": "cfb_gunbunchstroffset__cornerstrike__4",
+       "variant_name": "Corner Strike 1",
+       "macro_label_visible": true,
+       "formation": "Gun Bunch Str Offset",
+       "base_play": "Corner Strike",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "TE",
+         "action": "Out Route",
+         "macro_marked": true,
+         "guide_text": "Out Route TE MACRO"
+        },
+        {
+         "index": 2,
+         "target": "Point WR",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak Point WR MACRO"
+        },
+        {
+         "index": 3,
+         "target": "Solo WR",
+         "action": "Crosser",
+         "macro_marked": false,
+         "guide_text": "Crosser Solo WR"
+        },
+        {
+         "index": 4,
+         "target": "Outside Bunch WR",
+         "action": "Stem Down",
+         "macro_marked": false,
+         "guide_text": "Stem Down Outside Bunch WR"
+        }
+       ],
+       "guide_setup_text": [
+        "Out Route TE MACRO",
+        "Streak Point WR MACRO",
+        "Crosser Solo WR",
+        "Stem Down Outside Bunch WR"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Same macro name as existing cfb_gunbunchstroffset__cornerstrike__1/__3 ('Corner Strike 1') but a different setup."
+       ]
+      },
+      {
+       "variant_id": "cfb_gunbunchstroffset__cornerstrike__5",
+       "variant_name": "Corner Strike 2",
+       "macro_label_visible": true,
+       "formation": "Gun Bunch Str Offset",
+       "base_play": "Corner Strike",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Bunch to the Short Side",
+         "macro_marked": false,
+         "guide_text": "Bunch to the Short Side"
+        },
+        {
+         "index": 2,
+         "target": "Solo WR",
+         "action": "Out Route",
+         "macro_marked": false,
+         "guide_text": "Out Route Solo WR"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak HB MACRO"
+        },
+        {
+         "index": 4,
+         "target": "TE",
+         "action": "Drag",
+         "macro_marked": true,
+         "guide_text": "Drag TE MACRO"
+        },
+        {
+         "index": 5,
+         "target": "Point WR",
+         "action": "Crosser",
+         "macro_marked": true,
+         "guide_text": "Crosser Point WR MACRO"
+        },
+        {
+         "index": 6,
+         "target": "Outside Bunch WR",
+         "action": "Streak",
+         "macro_marked": false,
+         "guide_text": "Streak Outside Bunch WR"
+        },
+        {
+         "index": 7,
+         "target": null,
+         "action": "Motion Over Outside Bunch WR as shown in Video",
+         "macro_marked": false,
+         "guide_text": "Motion Over Outside Bunch WR as shown in Video"
+        }
+       ],
+       "guide_setup_text": [
+        "Bunch to the Short Side",
+        "Out Route Solo WR",
+        "Streak HB MACRO",
+        "Drag TE MACRO",
+        "Crosser Point WR MACRO",
+        "Streak Outside Bunch WR",
+        "Motion Over Outside Bunch WR as shown in Video"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Same macro name as existing cfb_gunbunchstroffset__cornerstrike__2 ('Corner Strike 2') but a different setup."
+       ]
       }
      ]
     },
@@ -5172,7 +5334,7 @@
   },
   {
    "formation": "Gun Y Off Trio Close",
-   "play_count": 4,
+   "play_count": 6,
    "plays": [
     {
      "play": "01 Trap",
@@ -5232,7 +5394,7 @@
     },
     {
      "play": "Empty MTN Mesh Flat",
-     "variant_count": 1,
+     "variant_count": 2,
      "variants": [
       {
        "variant_id": "cfb_gunyofftrioclose__emptymtnmeshflat__1",
@@ -5291,6 +5453,75 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
+      },
+      {
+       "variant_id": "cfb_gunyofftrioclose__emptymtnmeshflat__2",
+       "variant_name": "Empty MTN Mesh Flat 2",
+       "macro_label_visible": false,
+       "formation": "Gun Y Off Trio Close",
+       "base_play": "Empty MTN Mesh Flat",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Outside Trio WR",
+         "action": "Slot Fade",
+         "macro_marked": false,
+         "guide_text": "Slot Fade Outside Trio WR"
+        },
+        {
+         "index": 2,
+         "target": "Point WR",
+         "action": "Streak",
+         "macro_marked": false,
+         "guide_text": "Streak Point WR"
+        },
+        {
+         "index": 3,
+         "target": "TE",
+         "action": "Corner",
+         "macro_marked": false,
+         "guide_text": "Corner TE"
+        },
+        {
+         "index": 4,
+         "target": "Iso WR",
+         "action": "Drag (Optional)",
+         "macro_marked": false,
+         "guide_text": "Drag Iso WR (Optional)"
+        }
+       ],
+       "guide_setup_text": [
+        "Slot Fade Outside Trio WR",
+        "Streak Point WR",
+        "Corner TE",
+        "Drag Iso WR (Optional)"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Iowa State Offense V2"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Name 'Empty MTN Mesh Flat 2' is the variant tab; the card shows no Macro line and no MACRO-tagged steps."
+       ]
       }
      ]
     },
@@ -5387,6 +5618,148 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
+      }
+     ]
+    },
+    {
+     "play": "Empty MTN Salem",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunyofftrioclose__emptymtnsalem__1",
+       "variant_name": "Empty MTN Salem 5",
+       "macro_label_visible": false,
+       "formation": "Gun Y Off Trio Close",
+       "base_play": "Empty MTN Salem",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "HB",
+         "action": "Streak",
+         "macro_marked": false,
+         "guide_text": "Streak HB"
+        },
+        {
+         "index": 2,
+         "target": "Point WR",
+         "action": "Streak",
+         "macro_marked": false,
+         "guide_text": "Streak Point WR"
+        },
+        {
+         "index": 3,
+         "target": "Iso WR",
+         "action": "Out Route",
+         "macro_marked": false,
+         "guide_text": "Out Route Iso WR"
+        },
+        {
+         "index": 4,
+         "target": null,
+         "action": "Or Slot Fade Iso WR",
+         "macro_marked": false,
+         "guide_text": "Or Slot Fade Iso WR"
+        }
+       ],
+       "guide_setup_text": [
+        "Streak HB",
+        "Streak Point WR",
+        "Out Route Iso WR",
+        "Or Slot Fade Iso WR"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Iowa State Offense V2"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Name 'Empty MTN Salem 5' is the variant tab; the card shows no Macro line and no MACRO-tagged steps.",
+        "Step 4 is written 'Or Slot Fade Iso WR' (an alternative to step 3)."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Boomerang PA X Over",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunyofftrioclose__boomerangpaxover__1",
+       "variant_name": "Boomerang PA X Over 1",
+       "macro_label_visible": true,
+       "formation": "Gun Y Off Trio Close",
+       "base_play": "Boomerang PA X Over",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Iso WR",
+         "action": "Deep Cross",
+         "macro_marked": false,
+         "guide_text": "Deep Cross Iso WR"
+        },
+        {
+         "index": 2,
+         "target": "TE",
+         "action": "Drag",
+         "macro_marked": true,
+         "guide_text": "Drag TE MACRO"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Texas",
+         "macro_marked": true,
+         "guide_text": "Texas HB MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "Deep Cross Iso WR",
+        "Drag TE MACRO",
+        "Texas HB MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Iowa State Offense V2"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
       }
      ]
     }
@@ -8696,7 +9069,7 @@
   },
   {
    "formation": "Gun Normal Y Off Close",
-   "play_count": 3,
+   "play_count": 6,
    "plays": [
     {
      "play": "MTN HB Swing",
@@ -8887,6 +9260,351 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
+      }
+     ]
+    },
+    {
+     "play": "Y-Sail",
+     "variant_count": 3,
+     "variants": [
+      {
+       "variant_id": "cfb_gunnormalyoffclose__ysail__1",
+       "variant_name": "unlabeled variant 1",
+       "macro_label_visible": false,
+       "formation": "Gun Normal Y Off Close",
+       "base_play": "Y-Sail",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Have TE side on the Wide Side of the Field",
+         "macro_marked": false,
+         "guide_text": "Have TE side on the Wide Side of the Field"
+        },
+        {
+         "index": 2,
+         "target": "Slot WR",
+         "action": "In Route",
+         "macro_marked": true,
+         "guide_text": "In Route Slot WR MACRO"
+        },
+        {
+         "index": 3,
+         "target": null,
+         "action": "Stem Down TE 1x (D-Pad)",
+         "macro_marked": false,
+         "guide_text": "Stem Down TE 1x (D-Pad)"
+        }
+       ],
+       "guide_setup_text": [
+        "Have TE side on the Wide Side of the Field",
+        "In Route Slot WR MACRO",
+        "Stem Down TE 1x (D-Pad)"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "The variant tab is cut off in this capture and the card shows no Macro line; it is probably 'Y Sail 1' (tabs list Y Sail 1/2/3), not confirmed."
+       ]
+      },
+      {
+       "variant_id": "cfb_gunnormalyoffclose__ysail__2",
+       "variant_name": "Y Sail 2",
+       "macro_label_visible": true,
+       "formation": "Gun Normal Y Off Close",
+       "base_play": "Y-Sail",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Have TE side on the Short Side of the Field",
+         "macro_marked": false,
+         "guide_text": "Have TE side on the Short Side of the Field"
+        },
+        {
+         "index": 2,
+         "target": "Outside Doubles WR",
+         "action": "Out Route",
+         "macro_marked": false,
+         "guide_text": "Out Route Outside Doubles WR"
+        },
+        {
+         "index": 3,
+         "target": "Slot WR",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak Slot WR MACRO"
+        },
+        {
+         "index": 4,
+         "target": "TE",
+         "action": "Drag",
+         "macro_marked": true,
+         "guide_text": "Drag TE MACRO"
+        },
+        {
+         "index": 5,
+         "target": "TE Side WR",
+         "action": "Crosser",
+         "macro_marked": false,
+         "guide_text": "Crosser TE Side WR"
+        },
+        {
+         "index": 6,
+         "target": "HB",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak HB MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "Have TE side on the Short Side of the Field",
+        "Out Route Outside Doubles WR",
+        "Streak Slot WR MACRO",
+        "Drag TE MACRO",
+        "Crosser TE Side WR",
+        "Streak HB MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
+      },
+      {
+       "variant_id": "cfb_gunnormalyoffclose__ysail__3",
+       "variant_name": "Y Sail 3",
+       "macro_label_visible": true,
+       "formation": "Gun Normal Y Off Close",
+       "base_play": "Y-Sail",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "TE",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak TE MACRO"
+        },
+        {
+         "index": 2,
+         "target": "Slot WR",
+         "action": "Drag",
+         "macro_marked": true,
+         "guide_text": "Drag Slot WR MACRO"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Motion Out",
+         "macro_marked": false,
+         "guide_text": "Motion Out HB"
+        },
+        {
+         "index": 4,
+         "target": "HB",
+         "action": "Comeback",
+         "macro_marked": false,
+         "guide_text": "Comeback HB"
+        }
+       ],
+       "guide_setup_text": [
+        "Streak TE MACRO",
+        "Drag Slot WR MACRO",
+        "Motion Out HB",
+        "Comeback HB"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Inside Zone",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunnormalyoffclose__insidezone__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Gun Normal Y Off Close",
+       "base_play": "Inside Zone",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide)."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Shuffle Angle Y Wheel",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunnormalyoffclose__shuffleangleywheel__1",
+       "variant_name": "unlabeled variant 1",
+       "macro_label_visible": false,
+       "formation": "Gun Normal Y Off Close",
+       "base_play": "Shuffle Angle Y Wheel",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Have TE side on the Right side of the Field",
+         "macro_marked": false,
+         "guide_text": "Have TE side on the Right side of the Field"
+        },
+        {
+         "index": 2,
+         "target": "TE",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak TE MACRO"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Block",
+         "macro_marked": true,
+         "guide_text": "Block HB MACRO"
+        },
+        {
+         "index": 4,
+         "target": "Outside Doubles WR",
+         "action": "Slant",
+         "macro_marked": false,
+         "guide_text": "Slant Outside Doubles WR"
+        }
+       ],
+       "guide_setup_text": [
+        "Have TE side on the Right side of the Field",
+        "Streak TE MACRO",
+        "Block HB MACRO",
+        "Slant Outside Doubles WR"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Tab has no number and the card shows no Macro line, though two steps are MACRO-tagged; macro name unknown."
+       ]
       }
      ]
     }
@@ -10171,7 +10889,7 @@
   },
   {
    "formation": "Gun Bunch Quads Offset",
-   "play_count": 2,
+   "play_count": 5,
    "plays": [
     {
      "play": "Duo",
@@ -10245,6 +10963,168 @@
        "title_inferred": false,
        "notes": [
         "Aidan's typed addition at doc position 235: \"Gun bunch quads offset / Duo / Crack toss\". Same note as above."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Direct HB Blast / Direct Crack Sweep",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunbunchquadsoffset__directhbblastdirectcracksweep__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Gun Bunch Quads Offset",
+       "base_play": "Direct HB Blast / Direct Crack Sweep",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide).",
+        "Title is written as one play 'Direct HB Blast / Direct Crack Sweep'; it may be two separate plays in the game menu."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Rollout Double Post",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunbunchquadsoffset__rolloutdoublepost__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Gun Bunch Quads Offset",
+       "base_play": "Rollout Double Post",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Stem Down Inside TE on a Corner Route 1x (D-Pad)",
+         "macro_marked": false,
+         "guide_text": "Stem Down Inside TE on a Corner Route 1x (D-Pad)"
+        },
+        {
+         "index": 2,
+         "target": null,
+         "action": "Look to rollout and run",
+         "macro_marked": false,
+         "guide_text": "Look to rollout and run"
+        }
+       ],
+       "guide_setup_text": [
+        "Stem Down Inside TE on a Corner Route 1x (D-Pad)",
+        "Look to rollout and run"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Card title 'Rollout Double Post'; the variant tab reads 'Roll Out Double Post'."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Inside Zone",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_gunbunchquadsoffset__insidezone__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "Gun Bunch Quads Offset",
+       "base_play": "Inside Zone",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide)."
        ]
       }
      ]
@@ -13324,11 +14204,11 @@
   },
   {
    "formation": "Gun Trio Y-Flex",
-   "play_count": 1,
+   "play_count": 3,
    "plays": [
     {
      "play": "Verticals",
-     "variant_count": 2,
+     "variant_count": 3,
      "variants": [
       {
        "variant_id": "cfb_guntrioyflex__verticals__1",
@@ -13477,6 +14357,337 @@
        "verified_in_user_game": false,
        "title_inferred": false,
        "notes": []
+      },
+      {
+       "variant_id": "cfb_guntrioyflex__verticals__3",
+       "variant_name": "unlabeled variant 3",
+       "macro_label_visible": false,
+       "formation": "Gun Trio Y-Flex",
+       "base_play": "Verticals",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "HB",
+         "action": "Block",
+         "macro_marked": true,
+         "guide_text": "Block HB MACRO"
+        },
+        {
+         "index": 2,
+         "target": null,
+         "action": "Or Texas HB",
+         "macro_marked": true,
+         "guide_text": "Or Texas HB MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "Block HB MACRO",
+        "Or Texas HB MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Tab reads 'Verticals' with no number and the card shows no Macro line, though both steps are MACRO-tagged; macro name unknown."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "HB MTN Slot Wheel",
+     "variant_count": 2,
+     "variants": [
+      {
+       "variant_id": "cfb_guntrioyflex__hbmtnslotwheel__1",
+       "variant_name": "HB MTN Slot Wheel 1",
+       "macro_label_visible": true,
+       "formation": "Gun Trio Y-Flex",
+       "base_play": "HB MTN Slot Wheel",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Outside Trio WR",
+         "action": "Post Route",
+         "macro_marked": false,
+         "guide_text": "Post Route Outside Trio WR"
+        },
+        {
+         "index": 2,
+         "target": "TE",
+         "action": "In Route",
+         "macro_marked": true,
+         "guide_text": "In Route TE MACRO"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Block",
+         "macro_marked": true,
+         "guide_text": "Block HB MACRO"
+        },
+        {
+         "index": 4,
+         "target": "HB",
+         "action": "Out Route (Optional)",
+         "macro_marked": false,
+         "guide_text": "Out Route HB (Optional)"
+        }
+       ],
+       "guide_setup_text": [
+        "Post Route Outside Trio WR",
+        "In Route TE MACRO",
+        "Block HB MACRO",
+        "Out Route HB (Optional)"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Iowa State Offense V2",
+        "Oregon Offense"
+       ],
+       "capture_count": 2,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Two captures with the same macro name. Iowa State card (used here): 'Post Route Outside Trio WR', 'In Route TE' MACRO, 'Block HB' MACRO, 'Out Route HB (Optional)'. Oregon card: 'Post Outside Trips WR', 'In Route TE' MACRO, 'Block HB' MACRO (no optional step)."
+       ]
+      },
+      {
+       "variant_id": "cfb_guntrioyflex__hbmtnslotwheel__2",
+       "variant_name": "HB MTN Slot Wheel 2",
+       "macro_label_visible": true,
+       "formation": "Gun Trio Y-Flex",
+       "base_play": "HB MTN Slot Wheel",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Outside WR",
+         "action": "Post Sit",
+         "macro_marked": false,
+         "guide_text": "Post Sit Outside WR"
+        },
+        {
+         "index": 2,
+         "target": "TE",
+         "action": "Out Route",
+         "macro_marked": true,
+         "guide_text": "Out Route TE MACRO"
+        },
+        {
+         "index": 3,
+         "target": "HB",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak HB MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "Post Sit Outside WR",
+        "Out Route TE MACRO",
+        "Streak HB MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
+      }
+     ]
+    },
+    {
+     "play": "Slots Middle",
+     "variant_count": 2,
+     "variants": [
+      {
+       "variant_id": "cfb_guntrioyflex__slotsmiddle__1",
+       "variant_name": "Slots Middle 1",
+       "macro_label_visible": true,
+       "formation": "Gun Trio Y-Flex",
+       "base_play": "Slots Middle",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Outside Trips WR",
+         "action": "In Route",
+         "macro_marked": false,
+         "guide_text": "In Route Outside Trips WR"
+        },
+        {
+         "index": 2,
+         "target": "Inside Trips WR",
+         "action": "Drag",
+         "macro_marked": false,
+         "guide_text": "Drag Inside Trips WR"
+        },
+        {
+         "index": 3,
+         "target": "TE",
+         "action": "Streak",
+         "macro_marked": true,
+         "guide_text": "Streak TE MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "In Route Outside Trips WR",
+        "Drag Inside Trips WR",
+        "Streak TE MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
+      },
+      {
+       "variant_id": "cfb_guntrioyflex__slotsmiddle__2",
+       "variant_name": "Slots Middle 2",
+       "macro_label_visible": true,
+       "formation": "Gun Trio Y-Flex",
+       "base_play": "Slots Middle",
+       "play_family": "pass",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": "Inside Trips WR",
+         "action": "Corner Route",
+         "macro_marked": false,
+         "guide_text": "Corner Route Inside Trips WR"
+        },
+        {
+         "index": 2,
+         "target": "Inside Trips WR",
+         "action": "Stem Down",
+         "macro_marked": false,
+         "guide_text": "Stem Down Inside Trips WR"
+        },
+        {
+         "index": 3,
+         "target": "Outside Trips WR",
+         "action": "Streak",
+         "macro_marked": false,
+         "guide_text": "Streak Outside Trips WR"
+        },
+        {
+         "index": 4,
+         "target": "TE",
+         "action": "Drag",
+         "macro_marked": true,
+         "guide_text": "Drag TE MACRO"
+        },
+        {
+         "index": 5,
+         "target": "HB",
+         "action": "Texas",
+         "macro_marked": true,
+         "guide_text": "Texas HB MACRO"
+        }
+       ],
+       "guide_setup_text": [
+        "Corner Route Inside Trips WR",
+        "Stem Down Inside Trips WR",
+        "Streak Outside Trips WR",
+        "Drag TE MACRO",
+        "Texas HB MACRO"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": false,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense)."
+       ]
       }
      ]
     }
@@ -15120,6 +16331,65 @@
      ]
     }
    ]
+  },
+  {
+   "formation": "I Form Hulk",
+   "play_count": 1,
+   "plays": [
+    {
+     "play": "HB ISO / HB Stretch",
+     "variant_count": 1,
+     "variants": [
+      {
+       "variant_id": "cfb_iformhulk__hbisohbstretch__1",
+       "variant_name": null,
+       "macro_label_visible": false,
+       "formation": "I Form Hulk",
+       "base_play": "HB ISO / HB Stretch",
+       "play_family": "run",
+       "play_family_source": "derived_from_play_name",
+       "adjustments": [
+        {
+         "index": 1,
+         "target": null,
+         "action": "Hike",
+         "macro_marked": false,
+         "guide_text": "Hike"
+        }
+       ],
+       "guide_setup_text": [
+        "Hike"
+       ],
+       "guide_tips": null,
+       "guide_tips_possibly_truncated": false,
+       "read_progression_in_guide": false,
+       "expert_situation_tags": [],
+       "expert_coverage_tags": [],
+       "badges": [
+        "Dynasty Friendly"
+       ],
+       "field_zone": "any",
+       "source_schemes": [
+        "Oregon Offense"
+       ],
+       "capture_count": 1,
+       "owner_source": "civil_gg_capture_in_aidan_pdf_t553u",
+       "unadjusted_allowed": true,
+       "callable": true,
+       "excluded_reason": null,
+       "name_verified": false,
+       "verified_in_user_game": false,
+       "title_inferred": false,
+       "notes": [
+        "Added from Aidan's PDF 'Updated CFB Offesne' (t553u), Civil.GG screenshot transcribed by hand; no guide tips visible in the capture. Scheme name from the Civil.GG page URL (iowa-state-offense-v2 / oregon-offense).",
+        "Setup is only 'Hike' (no adjustments in the guide).",
+        "New formation 'I Form Hulk' (the book already has 'Power I Hulk', a different formation).",
+        "Title is written as one play 'HB ISO / HB Stretch'; it may be two separate plays in the game menu."
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "owner_edits_t522u": {
@@ -15187,6 +16457,51 @@
   ],
   "kept_in_formation": [
    "RPO Read Bubble"
+  ]
+ },
+ "owner_edits_t553u": {
+  "reason": "Aidan t553u: add the new plays from his PDF 'Updated CFB Offesne' (Civil.GG captures: Iowa State Offense v2 'December Update - 4 New Plays' and Oregon Offense).",
+  "new_formations": [
+   "I Form Hulk"
+  ],
+  "new_plays": [
+   "Gun Y Off Trio Close - Empty MTN Salem",
+   "Gun Y Off Trio Close - Boomerang PA X Over",
+   "Gun Trio Y-Flex - HB MTN Slot Wheel",
+   "Gun Trio Y-Flex - Slots Middle",
+   "Gun Bunch Quads Offset - Direct HB Blast / Direct Crack Sweep",
+   "Gun Bunch Quads Offset - Rollout Double Post",
+   "Gun Bunch Quads Offset - Inside Zone",
+   "Gun Normal Y Off Close - Y-Sail",
+   "Gun Normal Y Off Close - Inside Zone",
+   "Gun Normal Y Off Close - Shuffle Angle Y Wheel",
+   "I Form Hulk - HB ISO / HB Stretch"
+  ],
+  "new_variants": [
+   "cfb_gunyofftrioclose__emptymtnsalem__1",
+   "cfb_gunyofftrioclose__emptymtnmeshflat__2",
+   "cfb_gunyofftrioclose__boomerangpaxover__1",
+   "cfb_guntrioyflex__hbmtnslotwheel__1",
+   "cfb_guntrioyflex__hbmtnslotwheel__2",
+   "cfb_guntrioyflex__slotsmiddle__1",
+   "cfb_guntrioyflex__slotsmiddle__2",
+   "cfb_guntrioyflex__verticals__3",
+   "cfb_gunbunchstroffset__cornerstrike__4",
+   "cfb_gunbunchstroffset__cornerstrike__5",
+   "cfb_gunbunchquadsoffset__directhbblastdirectcracksweep__1",
+   "cfb_gunbunchquadsoffset__rolloutdoublepost__1",
+   "cfb_gunbunchquadsoffset__insidezone__1",
+   "cfb_gunnormalyoffclose__ysail__1",
+   "cfb_gunnormalyoffclose__ysail__2",
+   "cfb_gunnormalyoffclose__ysail__3",
+   "cfb_gunnormalyoffclose__insidezone__1",
+   "cfb_gunnormalyoffclose__shuffleangleywheel__1",
+   "cfb_iformhulk__hbisohbstretch__1"
+  ],
+  "already_in_book_not_added": [
+   "Gun Bunch Str Offset - Dagger (Dagger 1 = cfb_gunbunchstroffset__dagger__1; Dagger 2 = __2; Dagger 3 = __3)",
+   "Gun Bunch Str Offset - Duo (cfb_gunbunchstroffset__duo__1)",
+   "Gun Normal Y Off Close - MTN HB Swing (cfb_gunnormalyoffclose__mtnhbswing__1)"
   ]
  }
 }

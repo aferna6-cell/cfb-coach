@@ -47,9 +47,9 @@ def books():
 # ------------------------------------------------------------------ loader contract
 
 def test_loader_contract_counts(books):
-    assert books.formation_count == bk.EXPECTED_FORMATIONS == 60
-    assert books.play_count == bk.EXPECTED_PLAYS == 175
-    assert len(books.variants) == bk.EXPECTED_VARIANTS == 247
+    assert books.formation_count == bk.EXPECTED_FORMATIONS == 61
+    assert books.play_count == bk.EXPECTED_PLAYS == 186
+    assert len(books.variants) == bk.EXPECTED_VARIANTS == 266
     assert len(books.callable_variants) == bk.EXPECTED_CALLABLE
     assert len(books.defense) == bk.EXPECTED_DEFENSE_CALLS
     assert all(not v.name_verified for v in books.variants)
@@ -63,6 +63,7 @@ CIVIL_SCHEMES = {
     "Arizona State Offense", "Cal Offense", "Colorado Offense", "FIU Offense",
     "Fresno State's Perfect Dynasty Offense", "Iowa State Offense V2", "Missouri State Offense",
     "Notre Dame Offense", "Ohio State Day 0 Offense", "Oregon State Offense", "Pro Style Offense",
+    "Oregon Offense",  # t553u PDF captures
     "Stanford Offense", "The Perfect 1 Hot Route Offense", "Wyoming Offense",
 }
 TYPED_ADDITIONS = {
@@ -79,8 +80,8 @@ REMOVED_FORMATIONS = {
     "Maryland I Close", "Gun Go Go Offset Over", "Gun Go Go Slot Open",
     "Pistol Strong", "Pistol Bunch 6OL",
 }
+# Empty MTN Salem was cut in t522u and re-added by Aidan's t553u PDF ("here are the new plays, add them").
 REMOVED_PLAYS = {
-    ("Gun Y Off Trio Close", "Empty MTN Salem"),
     ("Gun Bunch Quads Offset", "Redzone Runs (Redzone Run Game Overview)"),
 }
 # Aidan t542u: drop the two Gun Bunch TE Wk plays whose macro steps are not in the book.
@@ -570,7 +571,7 @@ def test_cli_once_prints_banner_and_madden_call(tmp_path, capsys):
                "--once", "3&8 opp 40"])
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "60 formations, 175 plays, 247 variants" in out
+    assert "OFFENSE BOOK: Aidan CFB 27 custom offense" in out and "61 formations, 186 plays, 266 variants" in out
     assert "DEFENSE BOOK: 4-2-5 Zone Pressure" in out and "CODE: " in out
     assert "OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY" in out
     assert "PLAY: " in out and "VARIATION: " in out and "ADJUSTMENTS (all, in order):" in out and "LABEL: CIVIL_SCHEME_ONLY" in out
