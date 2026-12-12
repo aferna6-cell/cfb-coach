@@ -5,6 +5,9 @@ Rules (no fabrication):
   a bare recommendation is never treated as executed;
 - yards: raw when numeric; incomplete / stop = 0; a TD with no yards gets 100 - yardline (flagged derived);
 - success / bucket / EPA are None when the snap does not carry enough to compute them.
+- Phase 3: when the additive cfb27_bayes_decisions table carries an explicit per-snap execution mark for a snap, it
+  wins: an override uses the setup Aidan picked (None when ambiguous — never the shown call), an explicit confirm
+  uses the shown setup. The optional pre-snap shell rides along as `shell` (None = not observed).
 """
 from __future__ import annotations
 
@@ -95,6 +98,7 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
     if civil_only:
         sessions = {k: v for k, v in sessions.items() if is_civil_session(v)}
     snaps = [dict(r) for r in con.execute("SELECT * FROM snaps WHERE session_id IS NOT NULL ORDER BY session_id, snap_seq")]
+    marks = _execution_marks(con)
     con.close()
     snaps = [r for r in snaps if r["session_id"] in sessions]
     game_of, merges = reconcile_games(sessions, snaps)
@@ -111,6 +115,11 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
         k = oc.kind_of(r["result"])
         vid = r.get("executed_adjustment_id") or ""
         sid = vid[len("scheme:"):] if (r.get("executed_status") == "identified" and vid.startswith("scheme:")) else None
+        mk = marks.get(r["id"]) or {}
+        if mk.get("execution_status") == "override":
+            sid = mk.get("executed_variant_id")
+        elif mk.get("execution_status") == "confirmed" and sid is None:
+            sid = mk.get("executed_variant_id")
         st = kb.get(sid) if sid else None
         y = r["yards"]
         derived = False
@@ -132,6 +141,8 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
             "recommended_id": rec[len("scheme:"):] if rec.startswith("scheme:") else (rec or None),
             "executed_status": r.get("executed_status"), "executed_verification": r.get("executed_verification"),
             "accepted": r.get("accepted"), "coverage_seen": r.get("coverage_seen"),
+            "execution_mark": mk.get("execution_status"), "execution_source": mk.get("execution_source"),
+            "shell": mk.get("presnap_shell"),
             "kind": k, "yards": y, "yards_derived": derived, "bucket": oc.bucket_of(k, y),
             "success": oc.success_of(k, y, r["down"], r["distance"]),
             "epa": oc.epa_after(r["down"], r["distance"], r["yardline"], k, y),
@@ -146,6 +157,22 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
     notes = [f"merged split session {b} into game {game_of[a]} (same opponent; restarted within {RESUME_GAP_S}s, "
              f"or within {MERGE_GAP_MIN} min with the score carried over)" for a, b in merges]
     return Dataset(obs, sessions, games, game_of, merges, notes)
+
+
+def _execution_marks(con: sqlite3.Connection) -> dict[int, dict[str, Any]]:
+    """snap id -> Phase 2/3 decision telemetry (execution status / source / setup, optional shell). {} on old DBs."""
+    try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(cfb27_bayes_decisions)")}
+    except sqlite3.Error:
+        return {}
+    if not cols or "snap_id" not in cols:
+        return {}
+    want = [c for c in ("snap_id", "execution_status", "executed_variant_id", "execution_source", "presnap_shell")
+            if c in cols]
+    out: dict[int, dict[str, Any]] = {}
+    for r in con.execute(f"SELECT {', '.join(want)} FROM cfb27_bayes_decisions WHERE snap_id IS NOT NULL ORDER BY id"):
+        out[int(r["snap_id"])] = dict(r)
+    return out
 
 
 def modelable(obs: list[dict[str, Any]]) -> list[dict[str, Any]]:

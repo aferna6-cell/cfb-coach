@@ -17,7 +17,7 @@ class Ctx:
     score_us: int | None = None
     score_them: int | None = None
     opponent_id: str | None = None
-    shell: str | None = None             # optional pre-snap shell (one_high | two_high); never required
+    shell: str | None = None             # optional pre-snap shell (one_high | two_high | zero_high); never required
 
     @property
     def score_diff(self) -> int | None:

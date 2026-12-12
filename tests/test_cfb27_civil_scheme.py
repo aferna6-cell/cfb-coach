@@ -645,6 +645,9 @@ def test_live_page_is_the_madden_page(tmp_path):
         # The one-tap opponent tag chips (t550u) are the only CFB-only block; Madden's page never has them.
         assert '<div id="tag-chips">' in cfb_page and "tag-chips" not in mad_page
         cfb_page = re.sub(r'<div id="tag-chips">.*?<style>[.]tagchip.*?</style>', "", cfb_page, flags=re.S)
+        # Phase 3: the optional 'Changed play' setup picker is the other CFB-only control (Madden never has it).
+        assert 'id="exec-setup"' in cfb_page and 'id="exec-setup"' not in mad_page
+        cfb_page = re.sub(r'<label>or pick</label><select id="exec-setup".*?</select>', "", cfb_page, flags=re.S)
         a_tags, a_css = _skeleton(cfb_page)
         b_tags, b_css = _skeleton(mad_page)
         assert a_css == b_css

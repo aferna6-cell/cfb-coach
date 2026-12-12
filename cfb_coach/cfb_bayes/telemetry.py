@@ -10,6 +10,15 @@ success, drive outcome).
 execution_status: confirmed (explicitly verified, no standing attestation) | override (executed setup differs from
 the shown one) | attested_default (equal to the shown setup only because the standing attestation was on — NOT an
 independent confirmation) | unknown.
+
+Phase 3 (additive columns on this Phase 2 table only, added in place on older DBs):
+  execution_source     per_snap_confirm | per_snap_override | standing_attestation | none — HOW the executed play
+                       was established (written by the live page the moment the result is logged)
+  execution_confirmed  1 only when Aidan explicitly told us what ran on this snap (confirm or override); 0 otherwise
+  override_flag        1 when he flagged that he ran something other than the shown call (audible / changed play)
+  executed_formation / executed_play  what he said he ran on an override (free text or the quick picker)
+  presnap_shell        OPTIONAL safety shell he saw before the snap: one_high | two_high | zero_high | NULL (never
+                       guessed, never imputed from the outcome); presnap_shell_source = user_chip | NULL
 """
 from __future__ import annotations
 
@@ -44,6 +53,13 @@ CREATE TABLE IF NOT EXISTS cfb27_bayes_experiments (
 );
 """
 
+PHASE3_COLUMNS = {
+    "execution_source": "TEXT", "execution_confirmed": "INTEGER", "override_flag": "INTEGER",
+    "executed_formation": "TEXT", "executed_play": "TEXT", "presnap_shell": "TEXT", "presnap_shell_source": "TEXT",
+}
+SHELLS = ("one_high", "two_high", "zero_high")
+EXEC_SOURCES = ("per_snap_confirm", "per_snap_override", "standing_attestation", "none")
+
 SLACK = timedelta(seconds=5)
 COLUMNS = ("ts", "session_id", "opponent_id", "game_type", "side", "mode", "active", "engine_version", "code_version",
            "game_version", "season", "roster_context", "cpu_difficulty", "team", "down", "distance", "yardline",
@@ -58,7 +74,61 @@ def now_utc() -> str:
 
 def ensure_schema(conn: Any) -> None:
     conn.executescript(DECISIONS_DDL)
+    have = {r[1] for r in conn.execute("PRAGMA table_info(cfb27_bayes_decisions)").fetchall()}
+    for col, typ in PHASE3_COLUMNS.items():          # Phase 2 DBs: add the Phase 3 columns in place (additive)
+        if col not in have:
+            conn.execute(f"ALTER TABLE cfb27_bayes_decisions ADD COLUMN {col} {typ}")
     conn.commit()
+
+
+def normalize_shell(raw: Any) -> str | None:
+    """'1-High' / '1hi' / 'one_high' -> one_high … ; anything else (incl. 'unknown', 'skip', '') -> None."""
+    s = str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if not s:
+        return None
+    table = {"one_high": ("one_high", "1_high", "1high", "1hi", "1h", "single_high", "mofc"),
+             "two_high": ("two_high", "2_high", "2high", "2hi", "2h", "mofo"),
+             "zero_high": ("zero_high", "0_high", "0high", "0hi", "0h", "no_safety")}
+    for k, alts in table.items():
+        if s in alts:
+            return k
+    return None
+
+
+def mark_execution(conn: Any, decision_id: int, *, source: str, executed_variant_id: str | None,
+                   executed_formation: str | None = None, executed_play: str | None = None,
+                   presnap_shell: str | None = None) -> None:
+    """How the executed play was established for one decision (written when the result is logged)."""
+    if source not in EXEC_SOURCES:
+        raise ValueError(f"execution source must be one of {EXEC_SOURCES}")
+    shell = normalize_shell(presnap_shell)
+    conn.execute("UPDATE cfb27_bayes_decisions SET execution_source=?, execution_confirmed=?, override_flag=?,"
+                 " executed_variant_id=COALESCE(?, executed_variant_id), executed_formation=?, executed_play=?,"
+                 " presnap_shell=?, presnap_shell_source=? WHERE id=?",
+                 (source, int(source in ("per_snap_confirm", "per_snap_override")), int(source == "per_snap_override"),
+                  executed_variant_id, executed_formation, executed_play, shell, "user_chip" if shell else None,
+                  decision_id))
+    conn.commit()
+
+
+def _shown_fp(shown: str | None) -> tuple[str, str] | None:
+    from cfb_coach.cfb_bayes import kb as kbm
+    s = kbm.load().get(shown) if shown else None
+    return (s.formation, s.base_play) if s else None
+
+
+def resolve_setup(formation: str | None, play: str | None, setup_id: str | None = None) -> str | None:
+    """Exact book setup for an override: the picked setup id, else the ONE setup of that formation + play.
+    None when it is ambiguous (several setups) or not in the book — never guessed."""
+    from cfb_coach.cfb_bayes import kb as kbm
+    kb = kbm.load()
+    if setup_id and kb.get(setup_id):
+        return setup_id
+    f, p = (formation or "").strip().lower(), (play or "").strip().lower()
+    if not f or not p:
+        return None
+    hits = [s.setup_id for s in kb.setups.values() if s.formation.lower() == f and s.base_play.lower() == p]
+    return hits[0] if len(hits) == 1 else None
 
 
 def log_decision(conn: Any, rec: dict[str, Any]) -> int:
@@ -131,15 +201,17 @@ def reconcile(conn: Any, session_id: str | None, *, attestation: bool) -> list[d
     """Attach logged snaps to pending decisions of this session. Returns new labelled observations."""
     if not session_id:
         return []
-    dec = conn.execute("SELECT id, ts, shown_variant_id, snap_id FROM cfb27_bayes_decisions WHERE session_id = ? "
-                       "AND side = 'offense' ORDER BY id", (session_id,)).fetchall()
+    ensure_schema(conn)
+    dec = conn.execute("SELECT id, ts, shown_variant_id, snap_id, execution_source, executed_variant_id, presnap_shell "
+                       "FROM cfb27_bayes_decisions WHERE session_id = ? AND side = 'offense' AND error IS NULL "
+                       "ORDER BY id", (session_id,)).fetchall()
     if not dec:
         return []
     snaps = [dict(zip([c[0] for c in cur.description], r)) for cur in
              [conn.execute("SELECT * FROM snaps WHERE session_id = ? ORDER BY snap_seq, id", (session_id,))] for r in cur.fetchall()]
     used = {r[3] for r in dec if r[3] is not None}
     out = []
-    for i, (did, ts, shown, sid) in enumerate(dec):
+    for i, (did, ts, shown, sid, src, pre_exv, shell) in enumerate(dec):
         if sid is not None:
             continue
         t0 = _dt(ts)
@@ -159,12 +231,27 @@ def reconcile(conn: Any, session_id: str | None, *, attestation: bool) -> list[d
         used.add(s["id"])
         ex = s.get("executed_adjustment_id") or ""
         exv = ex[len("scheme:"):] if (s.get("executed_status") == "identified" and ex.startswith("scheme:")) else None
-        if exv is None:
-            status = "unknown"
-        elif exv != shown:
-            status = "override"
-        else:
-            status = "attested_default" if attestation else ("confirmed" if s.get("executed_verification") == "verified" else "unknown")
+        if src == "per_snap_override":            # Phase 3: Aidan flagged a different play on this snap
+            exv, status = pre_exv, "override"
+            if exv == shown:                       # he picked the shown setup after all = an explicit confirmation
+                status = "confirmed"
+        elif src == "per_snap_confirm":
+            exv, status = shown, "confirmed"
+        elif src == "standing_attestation":
+            exv, status = shown, "attested_default"
+        else:                                      # no Phase 3 mark (older page / CLI): Phase 2 rule + play mismatch
+            fp = _shown_fp(shown)
+            said = (s.get("executed_formation"), s.get("executed_play"))
+            mismatch = bool(s.get("executed_status") == "identified" and fp and all(said)
+                            and (str(said[0]).lower(), str(said[1]).lower()) != (fp[0].lower(), fp[1].lower()))
+            if mismatch:
+                exv, status = resolve_setup(*said), "override"
+            elif exv is None:
+                status = "unknown"
+            elif exv != shown:
+                status = "override"
+            else:
+                status = "attested_default" if attestation else ("confirmed" if s.get("executed_verification") == "verified" else "unknown")
         k = oc.kind_of(s["result"])
         y = s["yards"] if s["yards"] is not None else (0 if k in ("incomplete", "stop") else None)
         succ = oc.success_of(k, y, s["down"], s["distance"])
@@ -177,7 +264,8 @@ def reconcile(conn: Any, session_id: str | None, *, attestation: bool) -> list[d
                     "distance": s["distance"], "yardline": s["yardline"], "quarter": s["quarter"],
                     "score_us": s.get("score_for"), "score_them": s.get("score_against"),
                     "opponent_id": s["opponent_id"], "env": "cpu" if s["opponent_id"] == "cpu" else "human",
-                    "formation": s["formation"], "play": s["play"], "decision_id": did, "execution_status": status})
+                    "formation": s["formation"], "play": s["play"], "decision_id": did, "execution_status": status,
+                    "shell": shell, "snap_id": s["id"]})
     conn.commit()
     return out
 

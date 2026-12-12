@@ -115,6 +115,37 @@ class CivilSchemeSession:
         self._log(call, sit)
         return call
 
+    # ---------------------------------------------------------------- Phase 3 execution evidence (live page hooks)
+    def record_execution(self, **kw: Any) -> dict[str, Any] | None:
+        """Per-snap execution evidence + optional pre-snap shell -> the Bayes sidecar (no-op with --bayes-policy off)."""
+        if self.bayes is None:
+            return None
+        return self.bayes.mark_execution(**kw)
+
+    @staticmethod
+    def resolve_setup(setup_id: str) -> tuple[str, str] | None:
+        from cfb_coach.cfb_bayes import kb as kbm
+        s = kbm.load().get(setup_id)
+        return (s.formation, s.base_play) if s else None
+
+    @staticmethod
+    def override_options(call: Any) -> list[dict[str, str]]:
+        """'Ran different' quick picker: the shown call's legal candidate setups, shown one first. Book names only."""
+        from cfb_coach.cfb_bayes import kb as kbm
+        if getattr(call, "side", None) != "offense":
+            return []
+        sv = getattr(call, "scheme_variant", None) or {}
+        kb = kbm.load()
+        shown = sv.get("variant_id")
+        ids = [shown] + [c for c in (sv.get("candidates") or []) if c != shown]
+        out = []
+        for sid in ids:
+            s = kb.get(sid) if sid else None
+            if s is not None:
+                out.append({"id": sid, "label": f"{s.formation} — {s.base_play} · setup {s.setup_no}",
+                            "formation": s.formation, "play": s.base_play})
+        return out
+
     def _log(self, call: Any, sit: Any) -> None:
         if self.db is None:
             return

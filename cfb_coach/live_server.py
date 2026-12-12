@@ -287,6 +287,8 @@ class LivePlayController:
             "benched": self.benched_state(),
             "ball": self._book().spot.as_dict(),
             "execution_verify": bool(self.enable_execution_verify),
+            "override_options": self._override_options(),
+            "presnap_shell_input": callable(getattr(self.make_call, "record_execution", None)),
             "standing_execution_attestation": bool(self.standing_execution_attestation),
             "pending_recommendation": self._pending_recommendation(),
             "gun_path": _gun_path(self),
@@ -774,10 +776,17 @@ class LivePlayController:
         applied_recommended_action: bool = False,
         confirmed_no_adjustment: bool = False,
         verify_touched: bool = False,
+        executed_setup_id: str | None = None,
+        presnap_shell: str | None = None,
     ) -> dict[str, Any] | None:
         """Log the snap that just ended. The form's last-play field belongs to THAT snap."""
         if not self.last_call or not self.last_sit:
             return None
+        if executed_setup_id and not (executed_formation and executed_play):
+            resolver = getattr(self.make_call, "resolve_setup", None)
+            fp = resolver(executed_setup_id) if callable(resolver) else None
+            if fp:
+                executed_formation, executed_play = fp
         # The owner has provided a standing, prospective attestation that they
         # execute every recommended play and optional action. This applies only
         # to an actual submitted outcome, never to a displayed/pending call.
@@ -843,6 +852,11 @@ class LivePlayController:
         )
         if closed is None:
             return None
+        exec_mark = self._record_execution(
+            closed, executed_status=executed_status, verify_touched=verify_touched,
+            standing_attested=standing_attested, executed_formation=executed_formation,
+            executed_play=executed_play, executed_setup_id=executed_setup_id, presnap_shell=presnap_shell,
+        )
         side = getattr(self.last_call, "side", "") or ""
         if book.concept and side.startswith("d"):
             self.last_concept = book.concept
@@ -979,7 +993,32 @@ class LivePlayController:
         out["executed_status"] = closed.get("executed_status")
         out["executed_formation"] = closed.get("executed_formation")
         out["executed_play"] = closed.get("executed_play")
+        if exec_mark:
+            out["execution_mark"] = exec_mark
         return out
+
+    def _override_options(self) -> list[dict[str, str]]:
+        """CFB 27: quick 'ran different' picker (the shown call's legal candidate setups). [] for Madden."""
+        fn = getattr(self.make_call, "override_options", None)
+        if not callable(fn) or self.last_call is None:
+            return []
+        try:
+            return list(fn(self.last_call) or [])
+        except Exception:  # noqa: BLE001
+            return []
+
+    def _record_execution(self, closed: dict[str, Any], **kw: Any) -> dict[str, Any] | None:
+        """CFB 27 Phase 3: hand the per-snap execution evidence (confirm / override / standing attestation) and the
+        optional pre-snap shell to the play caller when it asks for them (`record_execution`). Madden callers
+        don't define the hook, so this is a no-op there. Never raises into live play."""
+        hook = getattr(self.make_call, "record_execution", None)
+        if not callable(hook) or not str(getattr(self.last_call, "side", "")).startswith("o"):
+            return None
+        try:
+            sv = getattr(self.last_call, "scheme_variant", None) or {}
+            return hook(session_id=self.session_id or None, shown_variant_id=sv.get("variant_id"), **kw)
+        except Exception:  # noqa: BLE001 — logging never blocks a live call
+            return None
 
     def _bind_posted_look(self, sit: Any, sit_raw: str, opp_look: Any) -> None:
         """Normalize a posted look before ``make_call`` sees the situation."""
@@ -1136,6 +1175,8 @@ class LivePlayController:
         game_clock: str | None = None,
         game_clock_fresh: bool | None = None,
         verify_touched: bool = False,
+        executed_setup_id: str | None = None,
+        presnap_shell: str | None = None,
     ) -> dict[str, Any]:
         with self.lock:
             cached = self._idempotency_get(request_key)
@@ -1162,6 +1203,8 @@ class LivePlayController:
                     applied_recommended_action=applied_recommended_action,
                     confirmed_no_adjustment=confirmed_no_adjustment,
                     verify_touched=verify_touched,
+                    executed_setup_id=executed_setup_id,
+                    presnap_shell=presnap_shell,
                 )
             elif self.last_call is not None and not (outcome or "").strip():
                 # Allow first snap without prior outcome
@@ -1585,6 +1628,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
         <input class="wide" id="exec-formation" placeholder="from applied book or other"/>
         <label>play</label>
         <input class="wide" id="exec-play" placeholder="actual play name"/>
+        {_override_picker_html(ctrl)}
       </div>
     </div>
 
@@ -2139,6 +2183,8 @@ $("btn-submit").addEventListener("click", async () => {{
         verify_touched: execVerifyTouched,
         executed_formation: ($("exec-formation").value || "").trim() || null,
         executed_play: ($("exec-play").value || "").trim() || null,
+        executed_setup_id: ($("exec-setup") && execVerifyTouched && $("exec-setup").value) || null,
+        presnap_shell: window.cfbPresnapShell ? window.cfbPresnapShell() : null,
         applied_recommended_action: !!($("action-applied") && $("action-applied").checked),
         confirmed_no_adjustment: !!($("no-action-confirmed") && $("no-action-confirmed").checked),
         opp_look: opponentLook(),
@@ -2158,6 +2204,7 @@ $("btn-submit").addEventListener("click", async () => {{
     $("live-mark").checked = false;
     document.querySelectorAll("#outcome-btns button.outcome").forEach(b => b.style.outline = "");
     restoreExecDefaultAfterSubmit();
+    if (window.cfbResetSnapInputs) window.cfbResetSnapInputs();
     if ($("action-applied")) $("action-applied").checked = false;
     if ($("no-action-confirmed")) $("no-action-confirmed").checked = false;
     renderState(data.state);
@@ -2249,6 +2296,7 @@ $("btn-book-apply").addEventListener("click", async () => {{
 
 fetch("/api/state").then(r => r.json()).then(st => renderState(st)).catch(() => {{}});
 {_TAG_JS if _is_cfb27_game(ctrl) else ""}
+{_PHASE3_JS if _is_cfb27_game(ctrl) else ""}
 </script>
 </body>
 </html>
@@ -2335,10 +2383,19 @@ def _tag_chips_html(ctrl: LivePlayController) -> str:
         + row("offense", "their coverage (tap)")
         + '<div class="mw" id="tag-note" style="font-size:.8rem;opacity:.75">optional · tap a chip or press its number '
           '(when not typing) · tap again to clear</div>'
+        + '<div class="row" id="shell-chips" style="display:none">'
+          '<label title="Optional. The safety shell you saw before the snap you are logging. Skip is always fine.">'
+          'pre-snap shell</label><div style="display:flex;gap:.35rem;flex-wrap:wrap">'
+          '<button type="button" class="shellchip" data-v="one_high">1-High</button>'
+          '<button type="button" class="shellchip" data-v="two_high">2-High</button>'
+          '<button type="button" class="shellchip" data-v="zero_high">0-High</button>'
+          '<button type="button" class="shellchip on" data-v="">Skip</button></div></div>'
         + '<div class="mw" id="spot-warning" style="color:#d29922;display:none"></div>'
         + "</div>"
         + "<style>.tagchip{padding:.35rem .6rem;border-radius:999px;border:1px solid #30363d;background:#161b22;"
-          "color:#c9d1d9;font-size:.95rem;cursor:pointer}.tagchip.on{background:#1f6feb;border-color:#58a6ff;color:#fff}</style>"
+          "color:#c9d1d9;font-size:.95rem;cursor:pointer}.tagchip.on{background:#1f6feb;border-color:#58a6ff;color:#fff}"
+          ".shellchip{padding:.3rem .55rem;border-radius:999px;border:1px solid #30363d;background:#161b22;"
+          "color:#c9d1d9;font-size:.85rem;cursor:pointer}.shellchip.on{background:#30363d;border-color:#8b949e;color:#fff}</style>"
     )
 
 
@@ -2380,6 +2437,63 @@ _TAG_JS = r"""
   const origRender = window.renderState;
   if (typeof origRender === "function") {
     window.renderState = function (st) { origRender(st); window.renderTagChips(st); };
+  }
+})();
+"""
+
+
+def _override_picker_html(ctrl: LivePlayController) -> str:
+    """CFB 27 only: one select with the shown call's legal setups, so 'Changed play' is two taps, not typing."""
+    if not _is_cfb27_game(ctrl):
+        return ""
+    return ('<label>or pick</label><select id="exec-setup" class="wide"><option value="">— setup I ran (optional) —'
+            '</option></select>')
+
+
+# CFB 27 Phase 3 (plain JS). Optional pre-snap shell chips (default Skip = unknown, reset after every snap) and the
+# 'Changed play' setup picker. Neither is ever required to submit.
+_PHASE3_JS = r"""
+(function () {
+  const row = document.getElementById("shell-chips");
+  let shell = "";
+  function mark() {
+    if (!row) return;
+    row.querySelectorAll(".shellchip").forEach(b => b.classList.toggle("on", (b.dataset.v || "") === shell));
+  }
+  if (row) row.querySelectorAll(".shellchip").forEach(b => b.addEventListener("click", () => {
+    shell = (shell === (b.dataset.v || "")) ? "" : (b.dataset.v || "");
+    mark();
+  }));
+  window.cfbPresnapShell = function () { return shell || null; };
+  const sel = document.getElementById("exec-setup");
+  let opts = [];
+  if (sel) sel.addEventListener("change", () => {
+    const o = opts.find(x => x.id === sel.value);
+    if (o) {
+      document.getElementById("exec-formation").value = o.formation;
+      document.getElementById("exec-play").value = o.play;
+    }
+  });
+  window.cfbResetSnapInputs = function () {
+    shell = ""; mark();
+    if (sel) sel.value = "";
+    const f = document.getElementById("exec-formation"), p = document.getElementById("exec-play");
+    if (f) f.value = ""; if (p) p.value = "";
+  };
+  const orig = window.renderState;
+  if (typeof orig === "function") {
+    window.renderState = function (st) {
+      orig(st);
+      if (row) row.style.display = (st && st.presnap_shell_input && st.tag_side === "offense") ? "" : "none";
+      const next = (st && st.override_options) || [];
+      if (sel && JSON.stringify(next.map(x => x.id)) !== JSON.stringify(opts.map(x => x.id))) {
+        opts = next;
+        const keep = sel.value;
+        sel.innerHTML = '<option value="">— setup I ran (optional) —</option>' + opts.map(o =>
+          '<option value="' + o.id + '">' + o.label.replace(/</g, "&lt;") + '</option>').join("");
+        if (opts.some(o => o.id === keep)) sel.value = keep;
+      }
+    };
   }
 })();
 """
@@ -2509,6 +2623,8 @@ def make_handler(ctrl: LivePlayController) -> type[BaseHTTPRequestHandler]:
                             game_clock=body.get("game_clock"),
                             game_clock_fresh=_fresh_flag(body.get("game_clock_fresh")),
                             verify_touched=body.get("verify_touched") is True,
+                            executed_setup_id=body.get("executed_setup_id") or None,
+                            presnap_shell=body.get("presnap_shell") or None,
                         ),
                     )
                     return

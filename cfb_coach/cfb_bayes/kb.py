@@ -100,7 +100,9 @@ def coverage_claim_hit(setup: Setup, shell: str | None) -> float | None:
     one = {"Cover 0", "Cover 1", "Cover 3", "Man Coverage"}
     two = {"Cover 2", "Cover 4", "Cover 6"}
     tags = set(setup.claimed_coverages)
-    return 1.0 if (shell == "one_high" and tags & one) or (shell == "two_high" and tags & two) else 0.0
+    zero = {"Cover 0"}                                  # 0-high = no deep safety (Phase 3 shell chip)
+    return 1.0 if ((shell == "one_high" and tags & one) or (shell == "two_high" and tags & two)
+                   or (shell == "zero_high" and tags & zero)) else 0.0
 
 
 def to_json(kb: KB) -> list[dict[str, Any]]:

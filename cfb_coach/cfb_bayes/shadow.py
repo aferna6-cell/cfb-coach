@@ -8,6 +8,11 @@ Modes (`--bayes-policy`):
 Active modes only replace an offensive CALL with another setup from the live coach's own legal candidate set,
 re-validated by the existing `madden_offense.revalidate_call`; any error keeps the live call. Every exception
 disables the sidecar for the rest of the session and is logged — it can never stop a live call.
+
+Phase 3: `mark_execution` is called by the live page the moment a result is logged. It records HOW the executed
+play was established (explicit confirm, explicit override + the exact setup when known, standing attestation, or
+nothing) plus the OPTIONAL pre-snap shell, links the snap immediately (so the last snap of a game is never left
+unlinked), updates the posterior and — in cpu-lab — advances the experiment queue and its stopping rules.
 """
 from __future__ import annotations
 
@@ -53,6 +58,8 @@ class BayesSidecar:
         self.history: list[dict[str, Any]] = []        # this session's labelled snaps (for adaptation + repetition)
         self.policy = CpuLabPolicy() if game_type == "cpu" else HumanCompetePolicy()
         self.queue: dict[str, Any] | None = None
+        self.last_decision: dict[str, Any] | None = None   # the decision the next logged result belongs to
+        self.session_obs: list[dict[str, Any]] = []         # labelled snaps this session (queue progress)
         t = time.perf_counter()
         conn = getattr(db, "conn", None)
         if conn is not None:
@@ -66,7 +73,27 @@ class BayesSidecar:
         self.engine = engine
         if game_type == "cpu" and conn is not None:
             self.queue = tm.load_queue(conn)
+            if mode == "cpu-lab":
+                self.queue = self._fresh_queue(conn, self.queue)
         self.fit_ms = round((time.perf_counter() - t) * 1000, 1)
+
+    def _fresh_queue(self, conn: Any, old: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Rebuild the queue from the evidence in this DB at session start; experiments that already met a stopping
+        rule stay stopped (matched by title). Saved to the additive experiments table."""
+        try:
+            path = getattr(self.db, "path", None)
+            obs = dm.modelable(dm.load(str(path)).obs) if path is not None else []
+            q = ex.build_queue(self.engine, obs)
+            done = {it.get("title"): it for it in (old or {}).get("items", []) if it.get("status") == "done"}
+            for it in q["items"]:
+                prev = done.get(it.get("title"))
+                if prev is not None:
+                    it["status"], it["stop_reason"] = "done", prev.get("stop_reason")
+            conn.execute("DELETE FROM cfb27_bayes_experiments")
+            tm.save_queue(conn, q)
+            return q
+        except Exception:  # noqa: BLE001 — a queue failure leaves cpu-lab on plain top-two Thompson
+            return old
 
     def banner(self) -> str:
         if self.mode == "shadow":
@@ -108,11 +135,7 @@ class BayesSidecar:
             return call
         conn = self.db.conn
         sid = self._sid(sit)
-        for o in tm.reconcile(conn, sid, attestation=self.attestation):
-            p = self.engine.predict(o["setup_id"], cx.Ctx(o["down"], o["distance"], o["yardline"], env=o["env"])).p_success \
-                if o.get("setup_id") and o.get("down") and o.get("distance") is not None and o.get("yardline") is not None else None
-            self.engine.update(o)           # incremental posterior update
-            self.history.append({**o, "p_pred": p})
+        self._absorb(sid)
         extras = sit.extras if isinstance(getattr(sit, "extras", None), dict) else {}
         shell = cx.shell_from_coverage(sit.coverage_hint) if getattr(sit, "coverage_source", "none") == "live" else None
         ctx = cx.Ctx(sit.down, sit.distance, sit.yardline, env=self.game_type, quarter=extras.get("quarter"),
@@ -135,7 +158,7 @@ class BayesSidecar:
                 if new is not None:
                     shown, active = new, True
         shown_vid = (getattr(shown, "scheme_variant", None) or {}).get("variant_id")
-        tm.log_decision(conn, {
+        did = tm.log_decision(conn, {
             "session_id": sid, "opponent_id": self.opponent_id, "game_type": self.game_type, "side": "offense",
             "mode": self.mode, "active": int(active), **{k: v for k, v in self.meta.items()},
             "down": sit.down, "distance": sit.distance, "yardline": sit.yardline, "quarter": extras.get("quarter"),
@@ -146,10 +169,63 @@ class BayesSidecar:
             "bayes_prob_of_live": dec.prob(live_vid), "shown_variant_id": shown_vid,
             "shown_propensity": dec.prob(shown_vid) if active else live_p,
             "candidates_json": [[r["setup_id"], r.get("prob", 0.0), r["utility"], r["sd_utility"], r["p_success"]]
-                                for r in dec.table],
+                                for r in list(dec.table) + list(dec.rest)],
             "policy_json": {"policy": dec.mode, **dec.meta, "candidate_set_size": len(cands)},
             "latency_ms": self._ms(t)})
+        self.last_decision = {"id": did, "session_id": sid, "shown": shown_vid}
         return shown
+
+    def _absorb(self, sid: str | None) -> int:
+        """Link logged snaps to decisions, update the posterior incrementally, advance the CPU experiment queue."""
+        new = tm.reconcile(self.db.conn, sid, attestation=self.attestation)
+        for o in new:
+            p = self.engine.predict(o["setup_id"], cx.Ctx(o["down"], o["distance"], o["yardline"], env=o["env"])).p_success \
+                if o.get("setup_id") and o.get("down") and o.get("distance") is not None and o.get("yardline") is not None else None
+            self.engine.update(o)           # incremental posterior update
+            self.history.append({**o, "p_pred": p})
+            self.session_obs.append(o)
+        if new and self.queue and self.mode == "cpu-lab":
+            ex.progress(self.queue, self.engine, self.session_obs)
+            tm.save_queue(self.db.conn, self.queue)
+        return len(new)
+
+    def mark_execution(self, *, session_id: str | None, shown_variant_id: str | None, executed_status: str,
+                       verify_touched: bool, standing_attested: bool, executed_formation: str | None = None,
+                       executed_play: str | None = None, executed_setup_id: str | None = None,
+                       presnap_shell: str | None = None) -> dict[str, Any] | None:
+        """Record how the just-logged snap was executed. Never raises into the live page."""
+        if self.disabled or self.db is None:
+            return None
+        try:
+            d = self.last_decision
+            if d is None or d.get("session_id") != session_id or d.get("shown") != shown_variant_id:
+                return None                 # the result is not for a call this sidecar logged (e.g. defense)
+            st = str(executed_status or "unknown").strip().lower()
+            exv = None
+            if standing_attested:
+                source = "standing_attestation"
+            elif verify_touched and st in ("used_different", "different", "override"):
+                source = "per_snap_override"
+                exv = tm.resolve_setup(executed_formation, executed_play, executed_setup_id)
+                if exv is not None and not (executed_formation and executed_play):
+                    s = self.engine.kb.get(exv)
+                    executed_formation, executed_play = s.formation, s.base_play
+            elif verify_touched and st in ("used_recommended", "identified", "confirmed"):
+                source, exv = "per_snap_confirm", shown_variant_id
+            else:
+                source = "none"
+            tm.mark_execution(self.db.conn, d["id"], source=source, executed_variant_id=exv,
+                              executed_formation=executed_formation, executed_play=executed_play,
+                              presnap_shell=presnap_shell)
+            self.last_decision = None
+            self._absorb(session_id)
+            row = self.db.conn.execute("SELECT execution_status, executed_variant_id, override_flag, presnap_shell, "
+                                       "snap_id FROM cfb27_bayes_decisions WHERE id = ?", (d["id"],)).fetchone()
+            return dict(zip(("execution_status", "executed_variant_id", "override_flag", "presnap_shell", "snap_id"),
+                            tuple(row))) if row else None
+        except Exception as exc:  # noqa: BLE001
+            self.error = f"mark_execution {exc.__class__.__name__}: {exc}"
+            return None
 
     def _build(self, dec: Any, sit: Any, live_call: Any) -> Any:
         """The Bayes pick in the live call's exact display shape; None (keep the live call) on any doubt."""

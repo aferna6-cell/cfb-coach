@@ -33,6 +33,7 @@ class Decision:
     probs: dict[str, float]
     table: list[dict[str, Any]]
     meta: dict[str, Any] = field(default_factory=dict)
+    rest: list[dict[str, Any]] = field(default_factory=list)   # legal candidates with probability 0 (logged pool)
 
     def prob(self, sid: str | None) -> float:
         return float(self.probs.get(sid or "", 0.0))
@@ -186,7 +187,12 @@ class CpuLabPolicy:
         table = [{"setup_id": p.setup_id, "utility": round(p.utility, 4), "sd_utility": round(p.sd_utility, 4),
                   "p_success": round(p.p_success, 4), "p_best": round(p1.get(p.setup_id, 0.0), 4),
                   "queue_arm": p.setup_id in arms, "prob": round(probs.get(p.setup_id, 0.0), 6)} for p in viable]
-        return Decision(self.name, chosen, probs, table,
+        # Phase 3: legal candidates outside the viability floor (probability exactly 0) so the LOGGED pool is the
+        # full candidate set; the draw itself is unchanged.
+        vset = {p.setup_id for p in viable}
+        rest = [{"setup_id": p.setup_id, "utility": round(p.utility, 4), "sd_utility": round(p.sd_utility, 4),
+                 "p_success": round(p.p_success, 4), "prob": 0.0} for p in preds if p.setup_id not in vset]
+        return Decision(self.name, chosen, probs, table, rest=rest, meta=
                         {"beta": self.beta, "floor": floor, "high_leverage": lev, "viable": len(viable),
                          "queue_arms_in_play": arms, "queue_mix": mix, "draws": self.draws})
 
