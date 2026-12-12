@@ -71,7 +71,8 @@ class CivilSchemeSession:
     """
 
     def __init__(self, db: Any, opponent_id: str, *, dynasty: str = "civil", team: str | None = None,
-                 cpu_defense: bool = False, defense_on: bool = True, rng: random.Random | None = None):
+                 cpu_defense: bool = False, defense_on: bool = True, rng: random.Random | None = None,
+                 bayes: Any = None):
         bk.load()   # fail closed on a broken book before the first snap
         self.db = db
         self.opponent_id = opponent_id
@@ -81,6 +82,7 @@ class CivilSchemeSession:
         self.cpu_defense = bool(cpu_defense) and self.game_type == "cpu"
         self.defense_on = defense_on and (self.game_type == "human" or cpu_defense)
         self.rng = rng
+        self.bayes = bayes      # cfb_coach.cfb_bayes.shadow.BayesSidecar or None (Phase 2; shadow unless opted in)
         if db is not None:
             _ensure_tables(db)
 
@@ -105,6 +107,11 @@ class CivilSchemeSession:
         call = make_call(sit, self.opponent_id, self.db, rng=self.rng, civil_book="cfb27", **kwargs)
         if note:
             call.rationale = note + call.rationale
+        if self.bayes is not None:
+            try:
+                call = self.bayes.after_call(sit, call)
+            except Exception:  # noqa: BLE001 — the sidecar never blocks a live call
+                self.bayes = None
         self._log(call, sit)
         return call
 

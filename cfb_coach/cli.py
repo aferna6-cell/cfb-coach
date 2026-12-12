@@ -1112,6 +1112,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="CFB 27 civil dynasty only: your team (default from cfb_coach/data/cfb27_civil/dynasty.json; saved).",
     )
     p_play.add_argument(
+        "--bayes-policy",
+        dest="bayes_policy",
+        choices=("shadow", "off", "cpu-lab", "human-compete"),
+        default="shadow",
+        help="CFB 27 civil dynasty: Bayesian engine (Phase 2). shadow (default) = log what it would call, live calls "
+             "unchanged; off = rollback, sidecar not started; cpu-lab = CPU games only, shown offensive calls from "
+             "top-two Thompson sampling + experiment queue; human-compete = human games only, mixed strategy over the "
+             "best posterior plays. Active modes are EXPERIMENTAL and only pick from the live coach's legal set.",
+    )
+    p_play.add_argument("--cpu-difficulty", dest="cpu_difficulty", default=None,
+                        help="CFB 27 civil dynasty: optional CPU difficulty label, logged with each Bayes decision.")
+    p_play.add_argument("--season", dest="season", default=None,
+                        help="CFB 27 civil dynasty: optional season label (e.g. 2), logged with each Bayes decision.")
+    p_play.add_argument("--roster-note", dest="roster_note", default=None,
+                        help="CFB 27 civil dynasty: optional roster context note, logged with each Bayes decision.")
+    p_play.add_argument(
         "--civil-defense",
         dest="civil_defense",
         action="store_true",
