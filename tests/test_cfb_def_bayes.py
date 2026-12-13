@@ -310,6 +310,37 @@ def test_sidecar_failure_disables_itself_and_logs(db, monkeypatch):
     assert db.conn.execute(f"SELECT error FROM {tm.TABLE}").fetchone()[0].startswith("RuntimeError")
 
 
+def test_all_six_forecasts_logged_before_any_outcome(db):
+    obs = _obs()
+    side = DefBayesSidecar(db, opponent_id="cfb27civ_a", game_type="human", obs=obs)
+    side.after_call(_Sit("pre1"), _Call("cfb_match_palms"))
+    row = dict(db.conn.execute(f"SELECT * FROM {tm.TABLE}").fetchone())
+    for k in ("live_p_d0", "live_p_d1", "live_p_d2", "live_p_d3", "live_p_d4", "live_p_d5"):
+        assert row[k] is not None and 0.0 < row[k] < 1.0, k
+    # nothing about the outcome exists yet: the forecasts precede the snap
+    for k in ("snap_id", "linked_ts", "yards", "success", "result_kind", "execution_source", "executed_call_id"):
+        assert row[k] is None, k
+    # D3 is the frozen D3 fitted on the same observations, evaluated for the live (shown) call
+    o = {"down": 1, "distance": 10, "yardline": 75, "quarter": 1, "score_diff": 7}
+    assert row["live_p_d3"] == pytest.approx(mm.D3().fit(obs).predict({**o, "call_id": "cfb_match_palms"}))
+
+
+def test_ensure_schema_adds_live_p_d3_to_an_existing_8dc6877_table(db):
+    conn = db.conn
+    conn.execute(f"DROP TABLE IF EXISTS {tm.TABLE}")
+    conn.execute(tm.DDL.replace("live_p_d2 REAL, live_p_d3 REAL,", "live_p_d2 REAL,").split(";")[0])   # the 8dc6877 table
+    conn.execute(f"INSERT INTO {tm.TABLE} (ts, mode, live_p_d0) VALUES ('2026-12-13T00:00:00+00:00', 'shadow', 0.5)")
+    conn.commit()
+    assert "live_p_d3" not in {r[1] for r in conn.execute(f"PRAGMA table_info({tm.TABLE})")}
+    tm.ensure_schema(conn)
+    tm.ensure_schema(conn)                                     # idempotent
+    assert "live_p_d3" in {r[1] for r in conn.execute(f"PRAGMA table_info({tm.TABLE})")}
+    assert conn.execute(f"SELECT live_p_d0, live_p_d3 FROM {tm.TABLE}").fetchone()[:] == (0.5, None)   # old rows untouched
+    side = DefBayesSidecar(db, opponent_id="cfb27civ_a", game_type="human", obs=_obs())
+    side.after_call(_Sit("mig"), _Call("cfb_match_palms"))
+    assert conn.execute(f"SELECT live_p_d3 FROM {tm.TABLE} WHERE session_id='mig'").fetchone()[0] is not None
+
+
 def test_mark_execution_sources_and_link(db):
     side = DefBayesSidecar(db, opponent_id="cfb27civ_a", game_type="human", obs=_obs())
     _session(db, "live2", "cfb27civ_a", datetime.now(timezone.utc) - timedelta(seconds=1), datetime.now(timezone.utc) + timedelta(hours=1),

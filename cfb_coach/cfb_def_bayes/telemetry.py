@@ -2,7 +2,7 @@
 touched, so Madden queries and the offensive cfb27_bayes_* tables are unaffected.
 
 One row per live defensive CALL while the sidecar runs (shadow): the live call and its in-band set, the shadow pick,
-P(offense success) of the live call under D0/D1/D2/D4/D5 (logged BEFORE the outcome => prospectively scorable),
+P(offense success) of the live call under D0/D1/D2/D3/D4/D5 (logged BEFORE the outcome => prospectively scorable),
 every legal candidate's D4 posterior, situation, and the optional opponent look typed on the sit line (never
 guessed). When the result is logged the row is linked to the snap and records what was executed and how that was
 established, the override flag, yards allowed and the coded outcome, and the optional opponent concept tag.
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
     down INTEGER, distance INTEGER, yardline INTEGER, quarter INTEGER, score_us INTEGER, score_them INTEGER,
     opp_formation TEXT, opp_formation_source TEXT,
     live_call_id TEXT, live_in_band_json TEXT, shadow_call_id TEXT, shadow_p_success REAL,
-    live_p_d0 REAL, live_p_d1 REAL, live_p_d2 REAL, live_p_d4 REAL, live_p_d4_lo REAL, live_p_d4_hi REAL, live_p_d5 REAL,
+    live_p_d0 REAL, live_p_d1 REAL, live_p_d2 REAL, live_p_d3 REAL, live_p_d4 REAL, live_p_d4_lo REAL, live_p_d4_hi REAL, live_p_d5 REAL,
     candidates_json TEXT, fit_n INTEGER, fit_n_call INTEGER, sigmas_json TEXT, latency_ms REAL, error TEXT,
     snap_id INTEGER, linked_ts TEXT,
     executed_call_id TEXT, execution_source TEXT, execution_confirmed INTEGER, override_flag INTEGER,
@@ -38,11 +38,12 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
 );
 CREATE INDEX IF NOT EXISTS idx_{TABLE}_session ON {TABLE}(session_id);
 """
+ADDED_COLUMNS = {"live_p_d3": "REAL"}
 EXEC_SOURCES = ("per_snap_confirm", "per_snap_override", "standing_attestation", "snap_verified", "none")
 COLS = ("ts", "session_id", "opponent_id", "game_type", "mode", "engine_version", "protocol_id", "code_version",
         "down", "distance", "yardline", "quarter", "score_us", "score_them", "opp_formation", "opp_formation_source",
         "live_call_id", "live_in_band_json", "shadow_call_id", "shadow_p_success", "live_p_d0", "live_p_d1",
-        "live_p_d2", "live_p_d4", "live_p_d4_lo", "live_p_d4_hi", "live_p_d5", "candidates_json", "fit_n",
+        "live_p_d2", "live_p_d3", "live_p_d4", "live_p_d4_lo", "live_p_d4_hi", "live_p_d5", "candidates_json", "fit_n",
         "fit_n_call", "sigmas_json", "latency_ms", "error")
 SLACK = timedelta(seconds=5)
 
@@ -53,6 +54,10 @@ def now_utc() -> str:
 
 def ensure_schema(conn: Any) -> None:
     conn.executescript(DDL)
+    have = {r[1] for r in conn.execute(f"PRAGMA table_info({TABLE})").fetchall()}
+    for col, typ in ADDED_COLUMNS.items():          # tables created by 8dc6877 lack live_p_d3: add it in place (additive)
+        if col not in have:
+            conn.execute(f"ALTER TABLE {TABLE} ADD COLUMN {col} {typ}")
     conn.commit()
 
 

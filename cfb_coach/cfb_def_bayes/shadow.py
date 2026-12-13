@@ -55,6 +55,7 @@ class DefBayesSidecar:
         self.d0 = mm.D0().fit(obs) if obs else None
         self.d1 = mm.D1().fit(obs) if obs else None
         self.d2 = mm.D2().fit(obs) if obs else None
+        self.d3 = mm.D3().fit(obs) if obs else None
         self.d4 = mm.D4()
         if obs:
             self._fit_d4(obs)
@@ -129,6 +130,7 @@ class DefBayesSidecar:
             "shadow_p_success": shadow["p"] if shadow else None,
             "live_p_d0": self.d0.predict(o) if self.d0 else None, "live_p_d1": self.d1.predict(o) if self.d1 else None,
             "live_p_d2": self.d2.predict(o) if self.d2 else None,
+            "live_p_d3": self.d3.predict({**o, "call_id": live}) if (self.d3 and live) else None,
             "live_p_d4": lp["p"] if lp else None, "live_p_d4_lo": lp["lo"] if lp else None,
             "live_p_d4_hi": lp["hi"] if lp else None, "live_p_d5": d5map.get(live),
             "candidates_json": table, "fit_n": self.n, "fit_n_call": getattr(self.d4, "n_call", 0) if self.d4 else 0,
