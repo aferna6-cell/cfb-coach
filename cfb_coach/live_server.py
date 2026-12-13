@@ -1011,8 +1011,22 @@ class LivePlayController:
         """CFB 27 Phase 3: hand the per-snap execution evidence (confirm / override / standing attestation) and the
         optional pre-snap shell to the play caller when it asks for them (`record_execution`). Madden callers
         don't define the hook, so this is a no-op there. Never raises into live play."""
+        side = str(getattr(self.last_call, "side", ""))
+        if side.startswith("d"):
+            # CFB 27 Defensive Phase 1: same evidence to the defensive shadow sidecar when the caller defines the
+            # hook (Madden callers don't, so this stays a no-op there). Never raises into live play.
+            dhook = getattr(self.make_call, "record_defense_execution", None)
+            if not callable(dhook):
+                return None
+            try:
+                rd = getattr(self.last_call, "ravens_defense", None) or {}
+                kw.pop("presnap_shell", None)
+                return dhook(session_id=self.session_id or None,
+                             shown_call_id=(rd.get("candidate") or {}).get("call_id"), **kw)
+            except Exception:  # noqa: BLE001
+                return None
         hook = getattr(self.make_call, "record_execution", None)
-        if not callable(hook) or not str(getattr(self.last_call, "side", "")).startswith("o"):
+        if not callable(hook) or not side.startswith("o"):
             return None
         try:
             sv = getattr(self.last_call, "scheme_variant", None) or {}

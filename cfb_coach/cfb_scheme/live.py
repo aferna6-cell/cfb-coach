@@ -72,7 +72,7 @@ class CivilSchemeSession:
 
     def __init__(self, db: Any, opponent_id: str, *, dynasty: str = "civil", team: str | None = None,
                  cpu_defense: bool = False, defense_on: bool = True, rng: random.Random | None = None,
-                 bayes: Any = None):
+                 bayes: Any = None, def_bayes: Any = None):
         bk.load()   # fail closed on a broken book before the first snap
         self.db = db
         self.opponent_id = opponent_id
@@ -83,6 +83,9 @@ class CivilSchemeSession:
         self.defense_on = defense_on and (self.game_type == "human" or cpu_defense)
         self.rng = rng
         self.bayes = bayes      # cfb_coach.cfb_bayes.shadow.BayesSidecar or None (Phase 2; shadow unless opted in)
+        # Defensive Phase 1: cfb_coach.cfb_def_bayes.shadow.DefBayesSidecar or None. SHADOW ONLY — its hook returns
+        # nothing and is never allowed to replace or edit the live defensive call.
+        self.def_bayes = def_bayes
         if db is not None:
             _ensure_tables(db)
 
@@ -112,6 +115,11 @@ class CivilSchemeSession:
                 call = self.bayes.after_call(sit, call)
             except Exception:  # noqa: BLE001 — the sidecar never blocks a live call
                 self.bayes = None
+        if self.def_bayes is not None and getattr(call, "side", None) == "defense":
+            try:
+                self.def_bayes.after_call(sit, call)      # return value ignored: shadow logging only
+            except Exception:  # noqa: BLE001 — the defensive sidecar never blocks a live call
+                self.def_bayes = None
         self._log(call, sit)
         return call
 
@@ -122,16 +130,45 @@ class CivilSchemeSession:
             return None
         return self.bayes.mark_execution(**kw)
 
+    def record_defense_execution(self, **kw: Any) -> dict[str, Any] | None:
+        """Defensive Phase 1: per-snap defensive execution evidence -> the defensive shadow sidecar (no-op when off)."""
+        if self.def_bayes is None:
+            return None
+        return self.def_bayes.mark_execution(**kw)
+
     @staticmethod
     def resolve_setup(setup_id: str) -> tuple[str, str] | None:
         from cfb_coach.cfb_bayes import kb as kbm
         s = kbm.load().get(setup_id)
-        return (s.formation, s.base_play) if s else None
+        if s is not None:
+            return (s.formation, s.base_play)
+        d = {c.call_id: c for c in bk.load().defense}.get(setup_id)   # a 4-2-5 call id from the defensive picker
+        if d is not None:
+            return (d.formation, "3 Double Cloud" if d.call_id == "h3_run_d" else d.play)
+        return None
+
+    @staticmethod
+    def defense_override_options(call: Any) -> list[dict[str, str]]:
+        """'Ran different' picker on DEFENSE: the 17 approved 4-2-5 calls (shown call first). Macro name only, as on
+        the live card; nothing else about the call or its adjustments changes."""
+        rd = getattr(call, "ravens_defense", None) or {}
+        shown = (rd.get("candidate") or {}).get("call_id")
+        calls = list(bk.load().defense)
+        calls.sort(key=lambda c: c.call_id != shown)
+        out = []
+        for c in calls:
+            play = "3 Double Cloud" if c.call_id == "h3_run_d" else c.play
+            mac = " / ".join(c.macros)
+            out.append({"id": c.call_id, "label": f"{c.formation} — {play}" + (f" · {mac}" if mac else ""),
+                        "formation": c.formation, "play": play})
+        return out
 
     @staticmethod
     def override_options(call: Any) -> list[dict[str, str]]:
         """'Ran different' quick picker: the shown call's legal candidate setups, shown one first. Book names only."""
         from cfb_coach.cfb_bayes import kb as kbm
+        if getattr(call, "side", None) == "defense":
+            return CivilSchemeSession.defense_override_options(call)
         if getattr(call, "side", None) != "offense":
             return []
         sv = getattr(call, "scheme_variant", None) or {}

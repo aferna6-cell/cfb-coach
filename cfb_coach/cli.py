@@ -1121,6 +1121,15 @@ def build_parser() -> argparse.ArgumentParser:
              "top-two Thompson sampling + experiment queue; human-compete = human games only, mixed strategy over the "
              "best posterior plays. Active modes are EXPERIMENTAL and only pick from the live coach's legal set.",
     )
+    p_play.add_argument(
+        "--def-bayes-policy",
+        dest="def_bayes_policy",
+        choices=("shadow", "off"),
+        default="shadow",
+        help="CFB 27 civil dynasty: defensive Bayesian engine (Defensive Phase 1). shadow (default) = log what it "
+             "would call and every model's forecast for the live defensive call; live defensive calls are never "
+             "changed. off = rollback, sidecar not started. There is no active defensive mode.",
+    )
     p_play.add_argument("--cpu-difficulty", dest="cpu_difficulty", default=None,
                         help="CFB 27 civil dynasty: optional CPU difficulty label, logged with each Bayes decision.")
     p_play.add_argument("--season", dest="season", default=None,

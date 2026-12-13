@@ -78,6 +78,32 @@ def make_bayes_sidecar(args: argparse.Namespace, db: Any, oid: str, *, team: str
         return None
 
 
+def def_bayes_off_line(args: argparse.Namespace, defense_on: bool) -> str:
+    if not defense_on:
+        return "DEF BAYES ENGINE: not started (no defensive calls this session)"
+    if (getattr(args, "def_bayes_policy", None) or "shadow") == "off":
+        return "DEF BAYES ENGINE: OFF (--def-bayes-policy off) — the pre-Phase-1 defensive coach only"
+    return "DEF BAYES ENGINE: unavailable this session — live defensive coach unchanged"
+
+
+def make_def_bayes_sidecar(args: argparse.Namespace, db: Any, oid: str, *, defense_on: bool) -> Any:
+    """Defensive Phase 1 shadow sidecar (shadow by default; off = rollback). It has no active mode."""
+    mode = getattr(args, "def_bayes_policy", None) or "shadow"
+    if mode == "off" or db is None or not defense_on:
+        return None
+    from cfb_coach.cfb_def_bayes.shadow import DefBayesSidecar, check_mode
+    try:
+        check_mode(mode)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+    try:
+        return DefBayesSidecar(db, opponent_id=oid, game_type="cpu" if oid == CPU_OPPONENT else "human", mode=mode,
+                               code_version=_commit())
+    except Exception as exc:  # noqa: BLE001 — the live coach runs without the defensive sidecar
+        print(f"DEF BAYES ENGINE: failed to start ({exc.__class__.__name__}: {exc}) — live defensive coach unchanged")
+        return None
+
+
 def cmd_play_civil(args: argparse.Namespace) -> int:
     from cfb_coach.cli import _call_db
     from cfb_coach.game_score import absorb_and_stamp, context_from_args, interpret_live_command, sit_prompt
@@ -103,11 +129,13 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     session = CivilSchemeSession(db, oid, dynasty=cfg["dynasty_id"], team=team,
                                  cpu_defense=bool(getattr(args, "cpu_defense", False)), defense_on=defense_on,
                                  bayes=bayes)
+    session.def_bayes = make_def_bayes_sidecar(args, db, oid, defense_on=session.defense_on)
     offense_only = not session.defense_on
     print(f"LIVE PLAY — CFB 27 civil dynasty — {team} vs {raw_opp.strip()} [{oid}]  (db: {db.path})")
     print(f"Team: {team} ({team_src}) · game type: {session.game_type} (logged separately per opponent)")
     print(bk.banner_line(books, _commit()))
     print(bayes.banner() if bayes is not None else bayes_off_line(args))
+    print(session.def_bayes.banner() if session.def_bayes is not None else def_bayes_off_line(args, session.defense_on))
     print("OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY (Madden civil coordinator — run-pass mix, sibling mix, "
           "trailing-late, coverage beater — on the CFB 27 custom offense book)")
     print("DEFENSE CONTROLLER: " + ("OFF" if not session.defense_on else
