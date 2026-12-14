@@ -36,6 +36,11 @@ ParseSitFn = Callable[..., Any]
 LearnFn = Callable[..., str]
 
 
+# Halftime / quarter reminder thresholds (snaps logged in the same quarter). CPU games log offense only (~12 snaps a
+# quarter); human games log both sides (~20 a quarter). Display-only hint; see LivePlayController._halftime_hint.
+HALFTIME_HINT_SNAPS = {"cpu": 18, "human": 28}
+
+
 @dataclass
 class LogRow:
     formation: str
@@ -300,8 +305,28 @@ class LivePlayController:
             ),
             "ml_experimental": self._ml_experimental_state(),
             "qb_reads": self._qb_reads_state(),
+            "halftime_hint": self._halftime_hint(),
             **self._tag_state(),
         }
+
+    def _halftime_hint(self) -> str | None:
+        """CFB 27 only: a small reminder when many snaps are logged in Q1/Q2 (the quarter was probably not advanced,
+        e.g. at halftime). Display only — never blocks a submit, never changes a call or the logged quarter."""
+        try:
+            if not _is_cfb27_game(self) or self.ended or self.quarter not in (1, 2) or not self.session_id:
+                return None
+            conn = getattr(self.db, "conn", None)
+            if conn is None:
+                return None
+            n = conn.execute("SELECT COUNT(*) FROM snaps WHERE session_id = ? AND quarter = ?",
+                             (self.session_id, self.quarter)).fetchone()[0]
+            limit = HALFTIME_HINT_SNAPS["cpu" if str(self.opponent_id) == "cpu" else "human"]
+            if int(n or 0) < limit:
+                return None
+            nxt = "3rd (halftime)" if self.quarter == 2 else "2nd"
+            return (f"Reminder: {n} snaps logged in Q{self.quarter}. If the quarter has changed, set quarter to {nxt}.")
+        except Exception:  # noqa: BLE001 — a reminder must never break live play
+            return None
 
     def _tag_state(self) -> dict[str, Any]:
         """CFB 27 only: side of the snap the next submit closes, so the page shows the right tag chips."""
@@ -1663,6 +1688,7 @@ def render_live_html(ctrl: LivePlayController) -> str:
         <option value="4">4th</option>
         <option value="5">OT</option>
       </select>
+      <span id="halftime-hint" class="muted" style="font-size:0.8rem;color:#b8860b" hidden></span>
       <label title="Optional clock, hidden in Madden's no-clock pad"{' hidden' if compact_madden else ''}>clock</label>
       <input id="game-clock" placeholder="12:00" inputmode="numeric" style="width:4.5rem"{' hidden' if compact_madden else ''}/>
       <label title="Our score. Sticks until you change it. Us-them, not the final winner-first score.">us</label>
@@ -1918,6 +1944,10 @@ function renderState(st) {{
   renderDyn(st);
   renderBench(st.benched);
   if (st.quarter) $("quarter").value = String(st.quarter);
+  if ($("halftime-hint")) {{
+    $("halftime-hint").hidden = !st.halftime_hint;
+    $("halftime-hint").textContent = st.halftime_hint || "";
+  }}
   if (st.live_score) {{
     $("score-us").value = st.live_score.us;
     $("score-them").value = st.live_score.them;

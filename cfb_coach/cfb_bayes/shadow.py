@@ -24,6 +24,7 @@ from cfb_coach.cfb_bayes import ENGINE_VERSION
 from cfb_coach.cfb_bayes import context as cx
 from cfb_coach.cfb_bayes import data as dm
 from cfb_coach.cfb_bayes import experiments as ex
+from cfb_coach.cfb_bayes import lab_tracking as lt
 from cfb_coach.cfb_bayes import telemetry as tm
 from cfb_coach.cfb_bayes.engine import HierarchicalBayesEngine
 from cfb_coach.cfb_bayes.policy import CpuLabPolicy, HumanCompetePolicy
@@ -46,8 +47,15 @@ class BayesSidecar:
     def __init__(self, db: Any, *, opponent_id: str, game_type: str, mode: str = "shadow", team: str | None = None,
                  season: str | None = None, cpu_difficulty: str | None = None, roster_context: str | None = None,
                  game_version: str = "CFB 27", code_version: str | None = None, attestation: bool = True,
-                 engine: HierarchicalBayesEngine | None = None, rng: random.Random | None = None):
+                 engine: HierarchicalBayesEngine | None = None, rng: random.Random | None = None,
+                 lab_tracking: str = lt.DEFAULT_TRACKING):
         check_mode(mode, game_type)
+        if lab_tracking not in lt.TRACKING_VERSIONS:
+            raise ValueError(f"lab_tracking must be one of {lt.TRACKING_VERSIONS}")
+        self.lab_tracking = lab_tracking
+        self._hist_obs: list[dict[str, Any]] = []
+        self._game_of: dict[str, str] = {}
+        self.queue_error: str | None = None
         self.db, self.mode, self.opponent_id, self.game_type = db, mode, opponent_id, game_type
         self.meta = {"team": team, "season": season, "cpu_difficulty": cpu_difficulty, "roster_context": roster_context,
                      "game_version": game_version, "code_version": code_version, "engine_version": ENGINE_VERSION}
@@ -84,6 +92,8 @@ class BayesSidecar:
             path = getattr(self.db, "path", None)
             obs = dm.modelable(dm.load(str(path)).obs) if path is not None else []
             q = ex.build_queue(self.engine, obs)
+            if self.lab_tracking == "v2":
+                return self._fresh_queue_v2(conn, q, obs)
             done = {it.get("title"): it for it in (old or {}).get("items", []) if it.get("status") == "done"}
             for it in q["items"]:
                 prev = done.get(it.get("title"))
@@ -92,15 +102,40 @@ class BayesSidecar:
             conn.execute("DELETE FROM cfb27_bayes_experiments")
             tm.save_queue(conn, q)
             return q
-        except Exception:  # noqa: BLE001 — a queue failure leaves cpu-lab on plain top-two Thompson
+        except Exception as exc:  # noqa: BLE001 — a queue failure leaves cpu-lab on plain top-two Thompson
+            self.queue_error = f"{exc.__class__.__name__}: {exc}"
             return old
+
+    def _fresh_queue_v2(self, conn: Any, q: dict[str, Any], obs: list[dict[str, Any]]) -> dict[str, Any]:
+        """Policy cpu-lab v2: stable keys, persisted stops, cumulative counts (lab_tracking.py). The rebuilt items
+        themselves are exactly build_queue's; only their ids, persisted status and progress counting differ."""
+        path = getattr(self.db, "path", None)
+        self._hist_obs = obs
+        try:
+            ds11 = dm.load(str(path), reconcile="v1.1") if path is not None else None
+            self._game_of = {s: g["game_id"] for g in (ds11.games if ds11 else []) for s in g["sessions"]}
+        except Exception:  # noqa: BLE001 — game counts fall back to one game per session
+            self._game_of = {}
+        lt.register(conn, q, None)
+        lt.advance(conn, q, self.engine, self._hist_obs, None, self._game_of)
+        conn.execute("DELETE FROM cfb27_bayes_experiments")   # legacy snapshot table: current queue, stable ids
+        tm.save_queue(conn, q)
+        return q
 
     def banner(self) -> str:
         if self.mode == "shadow":
             return (f"BAYES ENGINE: SHADOW (logs what it would call; live calls unchanged) · fit {self.engine.n} snaps "
                     f"in {self.fit_ms} ms · rollback: --bayes-policy off")
+        lab = ""
+        if self.mode == "cpu-lab":
+            if self.lab_tracking == "v2":
+                sm = lt.summary(self.queue)
+                lab = (f" · policy {lt.LAB_POLICY_VERSION} ({lt.LAB_PROTOCOL_ID}): {sm['active']} experiments active, "
+                       f"{sm['stopped']} stopped, cumulative tracking")
+            else:
+                lab = " · policy cpu-lab v1 (legacy per-session tracking)"
         return (f"BAYES ENGINE: {LABELS[self.mode]} — EXPERIMENTAL, ACTIVE (shown offensive calls come from the Bayes "
-                f"policy; legal set + checks unchanged) · rollback: --bayes-policy shadow or off")
+                f"policy; legal set + checks unchanged){lab} · rollback: --bayes-policy shadow or off")
 
     # ------------------------------------------------------------------ live hook
     def after_call(self, sit: Any, call: Any) -> Any:
@@ -170,7 +205,10 @@ class BayesSidecar:
             "shown_propensity": dec.prob(shown_vid) if active else live_p,
             "candidates_json": [[r["setup_id"], r.get("prob", 0.0), r["utility"], r["sd_utility"], r["p_success"]]
                                 for r in list(dec.table) + list(dec.rest)],
-            "policy_json": {"policy": dec.mode, **dec.meta, "candidate_set_size": len(cands)},
+            "policy_json": {"policy": dec.mode, **dec.meta, "candidate_set_size": len(cands),
+                            **({"lab_tracking": self.lab_tracking,
+                                "lab_policy_version": lt.LAB_POLICY_VERSION if self.lab_tracking == "v2" else "cpu-lab v1"}
+                               if self.mode == "cpu-lab" else {})},
             "latency_ms": self._ms(t)})
         self.last_decision = {"id": did, "session_id": sid, "shown": shown_vid}
         return shown
@@ -185,7 +223,10 @@ class BayesSidecar:
             self.history.append({**o, "p_pred": p})
             self.session_obs.append(o)
         if new and self.queue and self.mode == "cpu-lab":
-            ex.progress(self.queue, self.engine, self.session_obs)
+            if self.lab_tracking == "v2":
+                lt.advance(self.db.conn, self.queue, self.engine, self._hist_obs, sid, self._game_of)
+            else:
+                ex.progress(self.queue, self.engine, self.session_obs)
             tm.save_queue(self.db.conn, self.queue)
         return len(new)
 

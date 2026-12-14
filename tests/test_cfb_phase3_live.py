@@ -37,10 +37,11 @@ def _ctrl(db: CoachDB, sess: CivilSchemeSession, brand: str = "CFB 27 Dynasty ·
     return c
 
 
-def _game(tmp_path: Path, mode: str = "shadow", seed: int = 5):
+def _game(tmp_path: Path, mode: str = "shadow", seed: int = 5, lab_tracking: str = "v2"):
     db = CoachDB(tmp_path / "live.db")
     _seed_games(db)
-    side = BayesSidecar(db, opponent_id="cpu", game_type="cpu", mode=mode, rng=random.Random(seed))
+    side = BayesSidecar(db, opponent_id="cpu", game_type="cpu", mode=mode, rng=random.Random(seed),
+                        lab_tracking=lab_tracking)
     sess = CivilSchemeSession(db, "cpu", bayes=side, defense_on=False, rng=random.Random(seed))
     return db, side, sess, _ctrl(db, sess)
 
@@ -197,8 +198,9 @@ def test_live_page_has_shell_chips_and_override_picker_for_cfb_only(tmp_path):
 
 
 # ------------------------------------------------------------------ 4) CPU lab mode, simulated game
-def test_cpu_lab_simulated_game_end_to_end(tmp_path):
-    db, side, sess, ctrl = _game(tmp_path, mode="cpu-lab", seed=11)
+@pytest.mark.parametrize("tracking", ["v1", "v2"])
+def test_cpu_lab_simulated_game_end_to_end(tmp_path, tracking):
+    db, side, sess, ctrl = _game(tmp_path, mode="cpu-lab", seed=11, lab_tracking=tracking)
     assert "EXPERIMENTAL" in side.banner() and "rollback" in side.banner()
     q0 = tm.load_queue(db.conn)
     assert q0 and q0["items"]                                       # queue built from this DB's evidence
@@ -238,8 +240,17 @@ def test_cpu_lab_simulated_game_end_to_end(tmp_path):
                                verify_touched=True, executed_setup_id=arm)
     assert out["logged"]["execution_mark"]["executed_variant_id"] == arm
     q1 = tm.load_queue(db.conn)
-    prog = [it for it in q1["items"] if it.get("progress") and arm in it["progress"]["new_snaps"]]
-    assert prog and all(it["progress"]["new_snaps"][arm] >= 1 for it in prog)
+    if tracking == "v1":
+        prog = [it for it in q1["items"] if it.get("progress") and arm in it["progress"]["new_snaps"]]
+        assert prog and all(it["progress"]["new_snaps"][arm] >= 1 for it in prog)
+    else:
+        # cpu-lab v2 (CFB27-P3-EVAL v1.2): an override is recorded immediately but is NOT a randomized lab snap,
+        # so it is tracked as lab_nonrandom and never feeds the budget (fix 5)
+        prog = [it for it in q1["items"] if it.get("progress") and arm in it["progress"]["counts"]]
+        assert prog and all(it["progress"]["counts"][arm]["lab_nonrandom_n"] >= 1 for it in prog)
+        n_rand = sum(1 for r in _decisions(db, ctrl.session_id)
+                     if r["snap_id"] and r["executed_variant_id"] == arm and r["executed_variant_id"] == r["shown_variant_id"])
+        assert all(it["progress"]["counts"][arm]["lab_v2_n"] == n_rand for it in prog)
     assert all(it["status"] in ("active", "done", "passive", "blocked") for it in q1["items"])
 
 
