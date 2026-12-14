@@ -68,4 +68,4 @@ boost is monitored, not altered, during this evaluation batch. On the 2026-12-13
 
 ## 6. Commit
 
-Recorded by the follow-up commit.
+Amendment commit: 6a54a7fa191d4d961d987d0bef9a3b1bfa9fb84d (2026-12-14 12:49 PM ET) on ml/lions-civil-scheme-only, parent af6ba89. v1.1.1 clock: human sessions starting at or after 2026-12-14 2:00 PM ET (19:00Z).
