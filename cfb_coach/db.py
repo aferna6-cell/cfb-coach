@@ -2112,7 +2112,10 @@ class CoachDB:
         result_wl: str | None = None,
         score: str | None = None,
         recovered: bool | None = None,
+        final_source: str | None = None,
     ) -> None:
+        """final_source (additive, nullable): 'end_game' for an explicit Game over, 'exit_inferred' / 'recovered'
+        when the close filled the result from the last logged score. Read by CFB27-P3-EVAL v1.1 reconciliation."""
         ended = datetime.now(timezone.utc).isoformat()
         # Ensure optional columns exist (older DBs)
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(game_sessions)").fetchall()}
@@ -2147,6 +2150,14 @@ class CoachDB:
         if recovered is not None:
             sets.append("recovered = ?")
             params.append(1 if recovered else 0)
+        if final_source is not None:
+            if "final_source" not in cols:
+                try:
+                    self.conn.execute("ALTER TABLE game_sessions ADD COLUMN final_source TEXT")
+                except sqlite3.Error:
+                    pass
+            sets.append("final_source = ?")
+            params.append(str(final_source))
         params.append(session_id)
         self.conn.execute(
             f"UPDATE game_sessions SET {', '.join(sets)} WHERE session_id = ?",

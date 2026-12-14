@@ -142,9 +142,10 @@ def join_live_calls(db_path: str, rows: list[dict[str, Any]]) -> dict[int, dict[
 
 
 # ------------------------------------------------------------------ main backtest
-def run(db_path: str, out_dir: str, *, min_train: int = MIN_TRAIN, reps: int = BOOT) -> dict[str, Any]:
+def run(db_path: str, out_dir: str, *, min_train: int = MIN_TRAIN, reps: int = BOOT,
+        reconcile: str = dm.DEFAULT_RECONCILE) -> dict[str, Any]:
     t_start = datetime.now()
-    ds = dm.load(db_path)
+    ds = dm.load(db_path, reconcile=reconcile)
     rows = dm.modelable(ds.obs)
     order = [g["game_id"] for g in ds.games]
     gidx = {g: i for i, g in enumerate(order)}
@@ -155,6 +156,8 @@ def run(db_path: str, out_dir: str, *, min_train: int = MIN_TRAIN, reps: int = B
         r["live_p"] = ct.live_coach_p(r["trace"]) if r["trace"] else None
     res: dict[str, Any] = {"db": os.path.basename(db_path), "generated": t_start.isoformat(timespec="seconds"),
                            "min_train_games": min_train, "bootstrap_reps": reps}
+    if reconcile != dm.DEFAULT_RECONCILE:          # v1.0 output stays byte-identical
+        res["reconcile_version"] = reconcile
     # ---------------- audit (phase 2 view)
     off = ds.obs
     res["audit"] = {
@@ -459,10 +462,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="results_phase2")
     ap.add_argument("--min-train", type=int, default=MIN_TRAIN)
     ap.add_argument("--reps", type=int, default=BOOT)
+    ap.add_argument("--reconcile", choices=dm.RECONCILE_VERSIONS, default=dm.DEFAULT_RECONCILE,
+                    help="game reconciliation: v1.0 (frozen default) or the v1.1 amendment")
     a = ap.parse_args(argv)
     if not a.db:
         raise SystemExit("pass --db or set CFB_DB to a coach.db copy")
-    res = run(a.db, a.out, min_train=a.min_train, reps=a.reps)
+    res = run(a.db, a.out, min_train=a.min_train, reps=a.reps, reconcile=a.reconcile)
     for n, m in res["success_models"].items():
         if "logloss" not in m:
             print(f"{n[:58]:58s} n={m['n']}  (no logged predictions)")

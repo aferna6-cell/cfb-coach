@@ -424,13 +424,13 @@ def _apply_close(
         final_score = logged_score
     else:
         final_score = str(score).strip()
-    db.end_game_session(
-        session_id,
-        play_count=count,
-        result_wl=final_wl,
-        score=final_score,
-        recovered=True if recovered else False,
-    )
+    kw: dict[str, Any] = dict(play_count=count, result_wl=final_wl, score=final_score,
+                              recovered=True if recovered else False)
+    source = "recovered" if recovered else ("close_explicit" if result_wl is not None else "exit_inferred")
+    try:
+        db.end_game_session(session_id, final_source=source, **kw)
+    except TypeError:          # a db object without the additive final_source telemetry
+        db.end_game_session(session_id, **kw)
     if recovered:
         _flag_recovered(db, session_id)
     else:
@@ -614,6 +614,7 @@ class _ConnDB:
         result_wl: str | None = None,
         score: str | None = None,
         recovered: bool | None = None,
+        final_source: str | None = None,
     ) -> None:
         sets = ["ended_ts = ?"]
         params: list[Any] = [_now_iso()]
@@ -629,6 +630,15 @@ class _ConnDB:
         if recovered is not None:
             sets.append("recovered = ?")
             params.append(1 if recovered else 0)
+        if final_source is not None:
+            try:
+                cols = {r[1] for r in self.conn.execute("PRAGMA table_info(game_sessions)").fetchall()}
+                if "final_source" not in cols:
+                    self.conn.execute("ALTER TABLE game_sessions ADD COLUMN final_source TEXT")
+                sets.append("final_source = ?")
+                params.append(str(final_source))
+            except sqlite3.Error:
+                pass
         params.append(session_id)
         self.conn.execute(
             f"UPDATE game_sessions SET {', '.join(sets)} WHERE session_id = ?",

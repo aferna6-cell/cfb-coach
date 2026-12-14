@@ -45,6 +45,9 @@ class Dataset:
     session_game: dict[str, str]
     merges: list[tuple[str, str]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    reconcile_version: str = "v1.0"                 # CFB27-P3-EVAL v1.0 (frozen default) or the v1.1 amendment
+    boundaries: list[dict[str, Any]] = field(default_factory=list)   # v1.1 only: every same-opponent boundary + why
+    empty_sessions: list[str] = field(default_factory=list)          # v1.1 only: sessions with zero logged snaps
 
 
 def _family_from_name(play: str) -> str:
@@ -82,6 +85,181 @@ def reconcile_games(sessions: dict[str, dict[str, Any]], snaps: list[dict[str, A
     return game_of, merges
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# CFB27-P3-EVAL v1.1 amendment (session reconciliation ONLY; docs/cfb27_phase3_eval_protocol_v1_1_amendment.md).
+# v1.0 above is frozen and stays the default of load(); v1.1 is opt-in via load(..., reconcile="v1.1").
+RECONCILE_VERSIONS = ("v1.0", "v1.1")
+DEFAULT_RECONCILE = "v1.0"
+V11_EFFECTIVE_UTC = "2026-12-14T00:50:00+00:00"   # 2026-12-13 19:50 ET: v1.1 confirmatory clock starts after this
+EXPLICIT_FINAL_SOURCES = ("end_game", "close_explicit")        # game_sessions.final_source written by /api/end_game (additive)
+INFERRED_FINAL_SOURCES = ("exit_inferred", "recovered")
+
+
+def _q(r: dict[str, Any]) -> int | None:
+    try:
+        return int(r["quarter"]) if r.get("quarter") is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _sc(r: dict[str, Any]) -> tuple[int, int] | None:
+    f, a = r.get("score_for"), r.get("score_against")
+    return (int(f), int(a)) if f is not None and a is not None else None
+
+
+def explicit_final(sess: dict[str, Any]) -> bool:
+    """True when the session recorded an explicit game-over (Game over -> /api/end_game).
+
+    Prefer the additive final_source column; on rows written before it existed, the explicit end_game path is the
+    only writer of score_reconcile (match / gap / unknown), so a non-null score_reconcile marks an explicit final.
+    result_wl alone is NOT evidence: the exit handler and crash recovery auto-fill it from the last logged score."""
+    src = sess.get("final_source")
+    if src is not None:
+        return src in EXPLICIT_FINAL_SOURCES
+    return sess.get("score_reconcile") is not None and sess.get("result_wl") is not None
+
+
+def _final_us_them(sess: dict[str, Any]) -> tuple[int, int] | None:
+    """Session score strings are winner-first; turn them into (us, them) with result_wl."""
+    m = re.match(r"^\s*(\d+)\s*-\s*(\d+)\s*$", str(sess.get("score") or ""))
+    wl = str(sess.get("result_wl") or "").lower()
+    if not m or wl not in ("win", "loss", "tie"):
+        return None
+    hi, lo = int(m.group(1)), int(m.group(2))
+    return (lo, hi) if wl == "loss" else (hi, lo)
+
+
+def reconcile_games_v11(sessions: dict[str, dict[str, Any]], snaps: list[dict[str, Any]]
+                        ) -> tuple[dict[str, str], list[tuple[str, str]], list[dict[str, Any]], dict[str, dict[str, Any]], list[str]]:
+    """v1.1 game boundaries. Returns (game_of, merges, boundaries, finals, empty_sessions).
+
+    Order of evidence at a boundary between consecutive NON-EMPTY sessions P -> N (sessions sorted by start):
+      0. different opponent -> new game;
+      1. explicit game identifier: when both carry game_sessions.game_key, equal keys merge, different keys split;
+      2. final-result status: P recorded an explicit final, or an empty session between P and N did -> new game
+         (a later session never merges into a completed game);
+      3. continuity: quarter regression, P ended in Q4/OT and N opens in Q1, or either score going down -> new game;
+      4. otherwise the v1.0 time rule decides (restart within RESUME_GAP_S of the last close, or within
+         MERGE_GAP_MIN with the score carried over). Missing quarter/score is no evidence either way.
+    Empty sessions (zero logged snaps, either side) are never games and never bridge: they are skipped when pairing
+    P with N. The restart clock runs from P's close, not from an empty session's. An empty session may only donate an
+    explicit final to the game just before them when it is consistent with that game's last logged score (the 'final recorded in a
+    follow-up empty session' case)."""
+    by: dict[str, list[dict[str, Any]]] = {}
+    for r in snaps:
+        by.setdefault(r["session_id"], []).append(r)
+    for v in by.values():
+        v.sort(key=lambda r: r["snap_seq"] or 0)
+    order = sorted(sessions, key=lambda s: str(sessions[s]["started_ts"]))
+    empties = [s for s in order if not by.get(s)]
+    game_of: dict[str, str] = {}
+    merges: list[tuple[str, str]] = []
+    boundaries: list[dict[str, Any]] = []
+    donated: dict[str, str] = {}          # game_id -> empty session whose explicit final belongs to it
+    prev: str | None = None
+    between: list[str] = []
+
+    def end_of(s: str) -> datetime | None:
+        return _ts(sessions[s].get("ended_ts") or sessions[s].get("heartbeat_ts"))
+
+    def first_known(rows, f):
+        return next((f(r) for r in rows if f(r) is not None), None)
+
+    def last_known(rows, f):
+        return next((f(r) for r in reversed(rows) if f(r) is not None), None)
+
+    for s in order:
+        if not by.get(s):
+            if prev is not None:
+                between.append(s)
+            continue
+        g, reasons, decision = s, [], "new_game"
+        if prev is not None and sessions[prev]["opponent_id"] == sessions[s]["opponent_id"]:
+            P, N = sessions[prev], sessions[s]
+            ps, ns = by[prev], by[s]
+            same_opp_between = [e for e in between if sessions[e]["opponent_id"] == P["opponent_id"]]
+            final_empties = [e for e in same_opp_between if explicit_final(sessions[e])]
+            kp, kn = P.get("game_key"), N.get("game_key")
+            if kp is not None and kn is not None:
+                decision = "merge" if kp == kn else "new_game"
+                reasons.append(f"game_key {'equal' if kp == kn else 'differs'}")
+            else:
+                if explicit_final(P):
+                    reasons.append("previous session recorded an explicit final")
+                if final_empties:
+                    reasons.append(f"explicit final recorded in empty session {final_empties[0]}")
+                pq, nq = last_known(ps, _q), first_known(ns, _q)
+                if pq is not None and nq is not None and nq < pq:
+                    reasons.append(f"quarter regressed Q{pq}->Q{nq}")
+                if pq is not None and nq is not None and pq >= 4 and nq == 1:
+                    reasons.append("previous ended in Q4/OT, next opens in Q1")
+                psc, nsc = last_known(ps, _sc), first_known(ns, _sc)
+                if psc and nsc and (nsc[0] < psc[0] or nsc[1] < psc[1]):
+                    reasons.append(f"score regressed {psc[0]}-{psc[1]}->{nsc[0]}-{nsc[1]}")
+                if not reasons:
+                    end, start = end_of(prev), _ts(N["started_ts"])     # empties never extend the clock
+
+                    def tot(r):
+                        return (r.get("score_for") or 0) + (r.get("score_against") or 0)
+                    carried = bool(tot(ns[0]) > 0 and tot(ns[0]) >= tot(ps[-1]))
+                    quick = bool(end and start and timedelta(0) <= start - end <= timedelta(seconds=RESUME_GAP_S))
+                    slow = bool(end and start and timedelta(0) <= start - end <= timedelta(minutes=MERGE_GAP_MIN) and carried)
+                    if quick or slow:
+                        decision = "merge"
+                        reasons.append("restart within %ds" % RESUME_GAP_S if quick else
+                                       "resumed within %d min with the score carried over" % MERGE_GAP_MIN)
+                    else:
+                        reasons.append("outside the restart window")
+            if decision == "merge":
+                g = game_of[prev]
+                merges.append((prev, s))
+            boundaries.append({"prev": prev, "next": s, "empty_between": list(same_opp_between),
+                               "decision": decision, "reasons": reasons})
+        # an explicit final in an empty session right after a game that has none of its own is that game's final
+        if prev is not None:
+            pg = game_of[prev]
+            for e in between:
+                E = sessions[e]
+                if (E["opponent_id"] == sessions[prev]["opponent_id"] and explicit_final(E) and pg not in donated
+                        and not explicit_final(sessions[prev])):
+                    donated[pg] = e
+                    break
+        game_of[s] = g
+        prev, between = s, []
+    if prev is not None:      # trailing empties after the last game
+        pg = game_of[prev]
+        for e in between:
+            if (sessions[e]["opponent_id"] == sessions[prev]["opponent_id"] and explicit_final(sessions[e])
+                    and pg not in donated and not explicit_final(sessions[prev])):
+                donated[pg] = e
+                break
+
+    finals: dict[str, dict[str, Any]] = {}
+    for g in dict.fromkeys(game_of.values()):
+        ss = [s for s in order if game_of.get(s) == g]
+        last = ss[-1]
+        exp = [s for s in ss if explicit_final(sessions[s])]
+        rec: dict[str, Any] = {"session": last, "result": sessions[last].get("result_wl"),
+                               "score": sessions[last].get("score"),
+                               "source": "inferred_at_close" if sessions[last].get("result_wl") is not None else "none",
+                               "candidate": None}
+        if exp:
+            rec.update(session=exp[-1], result=sessions[exp[-1]].get("result_wl"), score=sessions[exp[-1]].get("score"),
+                       source="explicit_end_game")
+        elif g in donated:
+            e = donated[g]
+            fin, lastsc = _final_us_them(sessions[e]), next((_sc(r) for r in reversed(by[last]) if _sc(r)), None)
+            cand = {"session": e, "result": sessions[e].get("result_wl"), "score": sessions[e].get("score")}
+            if fin is not None and (lastsc is None or (fin[0] >= lastsc[0] and fin[1] >= lastsc[1])):
+                rec.update(session=e, result=cand["result"], score=cand["score"], source="explicit_followup_empty_session",
+                           superseded={"session": last, "result": sessions[last].get("result_wl"),
+                                       "score": sessions[last].get("score")})
+            else:
+                rec["candidate"] = {**cand, "rejected": "inconsistent with the last logged score"}
+        finals[g] = rec
+    return game_of, merges, boundaries, finals, empties
+
+
 CIVIL_DYNASTIES = ("civil", "utah", "custom")
 OPP_PREFIX = "cfb27civ_"
 
@@ -90,8 +268,13 @@ def is_civil_session(s: dict[str, Any]) -> bool:
     return str(s.get("dynasty") or "").lower() in CIVIL_DYNASTIES or str(s.get("opponent_id") or "").startswith(OPP_PREFIX)
 
 
-def load(path: str, *, civil_only: bool = True) -> Dataset:
-    """Load a coach.db (opened read-only). civil_only keeps CFB 27 civil-dynasty sessions (Utah)."""
+def load(path: str, *, civil_only: bool = True, reconcile: str = DEFAULT_RECONCILE) -> Dataset:
+    """Load a coach.db (opened read-only). civil_only keeps CFB 27 civil-dynasty sessions (Utah).
+
+    reconcile="v1.0" (default) is the frozen CFB27-P3-EVAL v1.0 game reconciliation, byte-for-byte unchanged;
+    reconcile="v1.1" applies the v1.1 amendment (explicit finals, quarter/score continuity, empty sessions)."""
+    if reconcile not in RECONCILE_VERSIONS:
+        raise ValueError(f"reconcile must be one of {RECONCILE_VERSIONS}, got {reconcile!r}")
     con = connect_ro(path)
     kb = kbm.load()
     sessions = {r["session_id"]: dict(r) for r in con.execute("SELECT * FROM game_sessions")}
@@ -101,7 +284,13 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
     marks = _execution_marks(con)
     con.close()
     snaps = [r for r in snaps if r["session_id"] in sessions]
-    game_of, merges = reconcile_games(sessions, snaps)
+    boundaries: list[dict[str, Any]] = []
+    finals: dict[str, dict[str, Any]] = {}
+    empties: list[str] = []
+    if reconcile == "v1.0":
+        game_of, merges = reconcile_games(sessions, snaps)
+    else:
+        game_of, merges, boundaries, finals, empties = reconcile_games_v11(sessions, snaps)
     gstart: dict[str, str] = {}
     for s, g in game_of.items():
         st = str(sessions[s]["started_ts"])
@@ -154,9 +343,18 @@ def load(path: str, *, civil_only: bool = True) -> Dataset:
                       "opponent_id": sessions[g]["opponent_id"], "start": gstart[g],
                       "result": sessions[ss[-1]].get("result_wl"), "score": sessions[sorted(ss, key=lambda s: str(sessions[s]["started_ts"]))[-1]].get("score"),
                       "off_snaps": sum(1 for o in obs if o["game_id"] == g)})
-    notes = [f"merged split session {b} into game {game_of[a]} (same opponent; restarted within {RESUME_GAP_S}s, "
-             f"or within {MERGE_GAP_MIN} min with the score carried over)" for a, b in merges]
-    return Dataset(obs, sessions, games, game_of, merges, notes)
+        if reconcile != "v1.0":
+            fz = finals[g]
+            games[-1].update(result=fz["result"], score=fz["score"], final_source=fz["source"],
+                             final_session=fz["session"], final_superseded=fz.get("superseded"),
+                             final_candidate=fz.get("candidate"))
+    if reconcile == "v1.0":
+        notes = [f"merged split session {b} into game {game_of[a]} (same opponent; restarted within {RESUME_GAP_S}s, "
+                 f"or within {MERGE_GAP_MIN} min with the score carried over)" for a, b in merges]
+    else:
+        notes = [f"v1.1: {b['decision']} {b['prev']} -> {b['next']}: {'; '.join(b['reasons'])}" for b in boundaries]
+        notes += [f"v1.1: empty session {e} (no snaps) is not a game" for e in empties]
+    return Dataset(obs, sessions, games, game_of, merges, notes, reconcile, boundaries, empties)
 
 
 def _execution_marks(con: sqlite3.Connection) -> dict[int, dict[str, Any]]:

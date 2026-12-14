@@ -1322,13 +1322,11 @@ class LivePlayController:
             except Exception:
                 pass
             try:
-                self.db.end_game_session(
-                    self.session_id,
-                    play_count=play_count,
-                    result_wl=wl,
-                    score=self.score,
-                    recovered=False,
-                )
+                _kw = dict(play_count=play_count, result_wl=wl, score=self.score, recovered=False)
+                try:
+                    self.db.end_game_session(self.session_id, final_source="end_game", **_kw)
+                except TypeError:  # a db object without the additive final_source telemetry
+                    self.db.end_game_session(self.session_id, **_kw)
                 # A premature recovery may already have set ended_ts. This write
                 # replaces that row; drop the recovered flag so the real close wins.
                 clear_recovered_note(self.db, self.session_id)
