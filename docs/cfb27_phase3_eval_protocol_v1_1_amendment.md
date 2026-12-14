@@ -94,4 +94,4 @@ v1.1 side by side with v1.1 prospective-era counts split into *pre-amendment (ex
 
 ## 7. Commit
 
-Recorded after the amendment commit: __COMMIT__.
+Amendment commit: b17e6365d04971876c2fd8096c9a5a52c122ae09 (2026-12-13 19:38 ET) on ml/lions-civil-scheme-only, parent 1f412be. The v1.1 confirmatory clock starts after 2026-12-13 19:50 ET.
