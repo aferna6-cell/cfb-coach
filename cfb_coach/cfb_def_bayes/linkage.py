@@ -31,6 +31,9 @@ from cfb_coach.cfb_def_bayes import PROTOCOL_ID
 from cfb_coach.cfb_def_bayes import telemetry as tm
 
 PROTOCOL_V11_ID = "CFB27-DEF-P1-EVAL v1.1"
+PROTOCOL_V111_ID = "CFB27-DEF-P1-EVAL v1.1.1"
+# v1.1.1 (forecast-matching rule): human games whose session starts at/after this instant are v1.1.1 evidence.
+DEF_V111_EFFECTIVE_UTC = "2026-12-14T19:00:00+00:00"
 # Prospective cutoff: human games whose session starts at/after this instant are v1.1 evidence. Set to the commit
 # time of the implementation commit (recorded in the amendment doc). Games before it stay v1.0 evidence.
 DEF_V11_EFFECTIVE_UTC = "2026-12-14T17:00:00+00:00"
@@ -92,7 +95,7 @@ def _kind(result: Any) -> str:
 def session_events(conn: Any, session_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     decs = _rows(conn, f"SELECT * FROM {tm.TABLE} WHERE session_id = ? ORDER BY id", (session_id,))
     snaps = _rows(conn, "SELECT id, ts, side, down, distance, yardline, result, score_for, score_against, snap_seq,"
-                        " quarter FROM snaps WHERE session_id = ? ORDER BY ts, id", (session_id,))
+                        " quarter, executed_status, executed_formation, executed_play, executed_macro FROM snaps WHERE session_id = ? ORDER BY ts, id", (session_id,))
     return decs, snaps
 
 
@@ -141,18 +144,119 @@ def snap_linkage(conn: Any, session_id: str) -> dict[str, Any]:
             "rate": ok / eligible if eligible else None, "fails": fails}
 
 
+def _exec_hits(snap: dict[str, Any]) -> list[str]:
+    """Book calls matching what the snap says was executed (formation / play / macro), [] without evidence."""
+    from cfb_coach.cfb_def_bayes import data as dm
+    if str(snap.get("executed_status") or "") != "identified":
+        return []
+    _, book = dm.book_index()
+    return dm.match_book(book, snap.get("executed_formation"), snap.get("executed_play"), snap.get("executed_macro"))
+
+
+def snap_linkage_v111(conn: Any, session_id: str) -> dict[str, Any]:
+    """CFB27-DEF-P1-EVAL v1.1.1 linkage rule. Same primary metric and eligibility as v1.1; only the decision <-> snap
+    match changes:
+      1. direct: the decision carrying displayed_snap_id = this snap (the call displayed and accepted when the result
+         was logged). Exactly one -> used; two -> ambiguous.
+      2. fallback (older rows / no direct id): the decisions issued after the previous logged snap and before this
+         snap whose situation matches, taken from the contiguous tail of the window (a later decision for a different
+         situation supersedes everything before it). One candidate -> used. Several (re-issues): execution evidence
+         (the snap's executed formation / play / macro matches exactly one candidate's call) picks that one; else all
+         candidates showing the same call -> the latest; else AMBIGUOUS (left unlinked).
+    The chosen decision must then be complete, valid and pre-snap, exactly as in v1.1."""
+    decs, snaps = session_events(conn, session_id)
+    if not decs:
+        return {"session_id": session_id, "rule": "v1.1.1", "sidecar_ran": False, "eligible": 0, "linked": 0, "rate": None,
+                "fails": [], "linked_decisions": []}
+    good = [d for d in decs if d.get("error") is None]
+    direct: dict[int, list[dict[str, Any]]] = {}
+    for d in good:
+        if d.get("displayed_snap_id") is not None:
+            direct.setdefault(d["displayed_snap_id"], []).append(d)
+    eligible, ok, fails, chosen_ids, via = 0, 0, [], [], {"direct": 0, "fallback_single": 0, "fallback_execution": 0, "fallback_same_call": 0}
+    prev_ts = None
+    for s in snaps:
+        st = _ts(s["ts"])
+        if not _eligible(s):
+            prev_ts = st if s.get("side") else prev_ts
+            continue
+        eligible += 1
+        reason, pick, how = None, None, None
+        dd = direct.get(s["id"], [])
+        if len(dd) == 1:
+            pick, how = dd[0], "direct"
+        elif len(dd) > 1:
+            reason = "ambiguous"
+        else:
+            win = [x for x in good if x.get("displayed_snap_id") is None and _ts(x["ts"]) is not None and st is not None
+                   and _ts(x["ts"]) < st and (prev_ts is None or _ts(x["ts"]) >= prev_ts)]
+            win.sort(key=lambda x: x["id"])
+            tail = []
+            for x in reversed(win):
+                if _sit(x) != _sit(s):
+                    break
+                tail.append(x)
+            tail.reverse()
+            if not tail:
+                reason = "no_linked_forecast" if not win else "superseded_no_match"
+            elif len(tail) == 1:
+                pick, how = tail[0], "fallback_single"
+            else:
+                hits = set(_exec_hits(s))
+                m = [x for x in tail if x.get("live_call_id") in hits]
+                if len(m) == 1:
+                    pick, how = m[0], "fallback_execution"
+                elif len({x.get("live_call_id") for x in tail}) == 1:
+                    pick, how = tail[-1], "fallback_same_call"
+                else:
+                    reason = "ambiguous"
+        if pick is not None:
+            dt = _ts(pick["ts"])
+            if not complete(pick):
+                reason = "incomplete_forecast"
+            elif not valid(pick):
+                reason = "invalid_forecast"
+            elif dt is None or st is None or not dt < st:
+                reason = "not_pre_snap"
+        if reason is None and pick is not None:
+            ok += 1
+            via[how] += 1
+            chosen_ids.append(pick["id"])
+        else:
+            fails.append({"snap_id": s["id"], "reason": reason, "situation": _sit(s), "result": s.get("result")})
+        prev_ts = st
+    return {"session_id": session_id, "rule": "v1.1.1", "sidecar_ran": True, "eligible": eligible, "linked": ok,
+            "rate": ok / eligible if eligible else None, "fails": fails, "linked_by": via, "linked_decisions": chosen_ids}
+
+
+def report_v111(conn: Any, session_id: str) -> dict[str, Any]:
+    """The v1.1.1 report; the v1.0 decision-level and v1.1 snap-level numbers stay available from report()."""
+    sl = snap_linkage_v111(conn, session_id)
+    au = audit_unlinked(conn, session_id, set(sl["linked_decisions"]))
+    n = len([1 for d in session_events(conn, session_id)[0] if d.get("error") is None])
+    st = conn.execute("SELECT started_ts FROM game_sessions WHERE session_id = ?", (session_id,)).fetchone()
+    t0, cut = _ts(st[0] if st else None), _ts(DEF_V111_EFFECTIVE_UTC)
+    pro = bool(t0 and cut and t0 >= cut)
+    return {"session_id": session_id, "protocol": PROTOCOL_V111_ID, "prospective_v111": pro,
+            "evidence_class": "v1.1.1 prospective" if pro else "pre-cutoff: v1.1.1 rule shown retrospectively, exploratory only",
+            "snap_level": sl, "decision_level_v111": {"decisions": n, "linked": len(sl["linked_decisions"]),
+                                                       "rate": len(sl["linked_decisions"]) / n if n else None},
+            "unlinked_audit": au, "unlinked_by_category": dict(Counter(a["category"] for a in au))}
+
+
 def decision_linkage(conn: Any, session_id: str) -> dict[str, Any]:
     """Secondary (original v1.0) metric, unchanged: telemetry.link_rate."""
     return tm.link_rate(conn, session_id)
 
 
-def audit_unlinked(conn: Any, session_id: str) -> list[dict[str, Any]]:
-    """Classify every valid, unlinked decision of the session."""
+def audit_unlinked(conn: Any, session_id: str, linked_ids: set[int] | None = None) -> list[dict[str, Any]]:
+    """Classify every valid, unlinked decision of the session. linked_ids: decisions counted as linked (v1.1.1 rule);
+    None = the stored snap_id column (v1.1 rule, unchanged)."""
     decs, snaps = session_events(conn, session_id)
     good = [d for d in decs if d.get("error") is None]
     out = []
     for i, d in enumerate(good):
-        if d.get("snap_id") is not None:
+        if (d["id"] in linked_ids) if linked_ids is not None else (d.get("snap_id") is not None):
             continue
         t = _ts(d["ts"])
         nxt = next((s for s in snaps if _ts(s["ts"]) is not None and t is not None and _ts(s["ts"]) > t), None)
@@ -227,11 +331,13 @@ def main(argv: list[str] | None = None) -> int:
     import sqlite3
     ap = argparse.ArgumentParser(description="CFB27-DEF-P1-EVAL v1.1 snap-level linkage report (read-only)")
     ap.add_argument("--db", required=True)
+    ap.add_argument("--rule", choices=("v1.1", "v1.1.1"), default="v1.1", help="linkage rule (default: the v1.1 report, unchanged)")
     ap.add_argument("--session", action="append", help="session id (repeatable); default: every session with decisions")
     a = ap.parse_args(argv)
     conn = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
     sids = a.session or [r[0] for r in conn.execute(f"SELECT DISTINCT session_id FROM {tm.TABLE} WHERE session_id IS NOT NULL")]
-    print(json.dumps([report(conn, s) for s in sids], indent=1, default=str))
+    fn = report_v111 if a.rule == "v1.1.1" else report
+    print(json.dumps([fn(conn, s) for s in sids], indent=1, default=str))
     return 0
 
 

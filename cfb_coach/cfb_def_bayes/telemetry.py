@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
 );
 CREATE INDEX IF NOT EXISTS idx_{TABLE}_session ON {TABLE}(session_id);
 """
-ADDED_COLUMNS = {"live_p_d3": "REAL"}
+# displayed_snap_id: the defensive snap logged against THIS decision (the call displayed and accepted when the result was
+# logged); superseded_by: the later decision that replaced this one before any snap. Both written by link_displayed()
+# (CFB27-DEF-P1-EVAL v1.1.1 linkage rule); NULL on every older row.
+ADDED_COLUMNS = {"live_p_d3": "REAL", "displayed_snap_id": "INTEGER", "superseded_by": "INTEGER"}
 EXEC_SOURCES = ("per_snap_confirm", "per_snap_override", "standing_attestation", "snap_verified", "none")
 COLS = ("ts", "session_id", "opponent_id", "game_type", "mode", "engine_version", "protocol_id", "code_version",
         "down", "distance", "yardline", "quarter", "score_us", "score_them", "opp_formation", "opp_formation_source",
@@ -106,8 +109,8 @@ def reconcile(conn: Any, session_id: str | None) -> list[dict[str, Any]]:
     snap logged after the decision with the same down/distance/yardline). Returns the newly linked outcome rows."""
     if not session_id:
         return []
-    decs = conn.execute(f"SELECT id, ts, down, distance, yardline, live_call_id, execution_source, executed_call_id "
-                        f"FROM {TABLE} WHERE session_id=? AND snap_id IS NULL AND error IS NULL ORDER BY id",
+    decs = conn.execute(f"SELECT id, ts, down, distance, yardline, live_call_id, execution_source, executed_call_id, displayed_snap_id "
+                        f"FROM {TABLE} WHERE session_id=? AND snap_id IS NULL AND error IS NULL AND superseded_by IS NULL ORDER BY id",
                         (session_id,)).fetchall()
     if not decs:
         return []
@@ -121,6 +124,8 @@ def reconcile(conn: Any, session_id: str | None) -> list[dict[str, Any]]:
         did, dts = d[0], _ts(d[1])
         for s in snaps:
             if s[0] in used:
+                continue
+            if d[8] is not None and s[0] != d[8]:        # v1.1.1: the displayed decision links to its own snap only
                 continue
             st = _ts(s[1])
             if dts is None or st is None or st < dts - SLACK:
@@ -159,6 +164,35 @@ def reconcile(conn: Any, session_id: str | None) -> list[dict[str, Any]]:
             break
     conn.commit()
     return out
+
+
+def link_displayed(conn: Any, decision_id: int, session_id: str | None) -> int | None:
+    """CFB27-DEF-P1-EVAL v1.1.1: called when the result is logged against the call currently displayed (decision_id).
+    Records the just-logged defensive snap on that decision (displayed_snap_id) and marks every earlier unlinked
+    decision of the session as superseded by it, so the stale same-situation decision can never take the snap.
+    Returns the snap id, or None when no unambiguous snap is found (the fallback rule in linkage.py then applies)."""
+    if not session_id:
+        return None
+    d = conn.execute(f"SELECT ts, down, distance, yardline FROM {TABLE} WHERE id=? AND session_id=? AND error IS NULL"
+                     f" AND snap_id IS NULL", (decision_id, session_id)).fetchone()
+    if d is None:
+        return None
+    dts = _ts(d[0])
+    used = {r[0] for r in conn.execute(f"SELECT snap_id FROM {TABLE} WHERE snap_id IS NOT NULL AND session_id=?", (session_id,))}
+    used |= {r[0] for r in conn.execute(f"SELECT displayed_snap_id FROM {TABLE} WHERE displayed_snap_id IS NOT NULL AND session_id=?",
+                                        (session_id,))}
+    snap = conn.execute("SELECT id, ts, down, distance, yardline FROM snaps WHERE session_id=? AND side='defense'"
+                        " ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
+    if snap is None or snap[0] in used:
+        return None
+    st = _ts(snap[1])
+    if dts is None or st is None or st < dts - SLACK or (snap[2], snap[3], snap[4]) != (d[1], d[2], d[3]):
+        return None
+    conn.execute(f"UPDATE {TABLE} SET displayed_snap_id=? WHERE id=?", (snap[0], decision_id))
+    conn.execute(f"UPDATE {TABLE} SET superseded_by=? WHERE session_id=? AND id<? AND snap_id IS NULL AND error IS NULL"
+                 f" AND superseded_by IS NULL AND displayed_snap_id IS NULL", (decision_id, session_id, decision_id))
+    conn.commit()
+    return int(snap[0])
 
 
 def link_rate(conn: Any, session_id: str | None = None) -> dict[str, Any]:

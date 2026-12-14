@@ -168,6 +168,10 @@ class DefBayesSidecar:
                               executed_formation=executed_formation, executed_play=executed_play,
                               live_call_id=shown_call_id)
             self.last_decision = None
+            try:
+                tm.link_displayed(self.db.conn, d["id"], session_id)     # v1.1.1 direct displayed-decision link
+            except Exception:  # noqa: BLE001 — the fallback linker still applies
+                pass
             tm.reconcile(self.db.conn, session_id)
             row = self.db.conn.execute(f"SELECT execution_source, executed_call_id, override_flag, snap_id, yards, success "
                                        f"FROM {tm.TABLE} WHERE id=?", (d["id"],)).fetchone()
