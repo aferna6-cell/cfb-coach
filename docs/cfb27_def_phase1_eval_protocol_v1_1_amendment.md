@@ -75,7 +75,7 @@ snap link rate ≥ 95%; zero sidecar errors; every logged `live_call_id` equal t
   **does not count** toward v1.1 Gate 1 (3) or the v1.1 prospective minimums.
 - **v1.1 clock:** counts for every link-rate-dependent criterion (Gate 1 (3); §5's 6 human games / 150 linked snaps
   with link rate ≥ 95%) start from zero with human games whose session starts at or after
-  **DEF_V11_EFFECTIVE_UTC = 2026-12-14T17:00:00+00:00** (2026-12-14 12:00 ET), the time this amendment was deployed.
+  **DEF_V11_EFFECTIVE_UTC = 2026-12-14T17:00:00+00:00** (2026-12-14 12:00 ET). It was fixed in the amendment commit (11:46 ET), before any game it governs. The defensive sidecar did not change, so a human game that starts after the cutoff counts even if the laptop is still on the older commit.
   At the amendment: **0 v1.1 human games, 0 snaps.**
 
 ## 7. Known issue (not fixed; proposed for approval)
@@ -84,3 +84,7 @@ When the page re-issues a decision for the same situation before the snap (Ryan 
 links the snap to the **first** decision, but the call shown at the snap was the **last** one. v1.1 counts such snaps as
 not unique, so the metric stays conservative. Proposed plumbing fix, pending Aidan's approval: link to the last valid
 pre-snap decision with the matching situation. It would change which logged forecast is scored, so it was not applied.
+
+## 8. Commit
+
+Amendment commit: d4761cda472adfefab9ffd69ac2f471df1040624 (2026-12-14 11:46 ET) on ml/lions-civil-scheme-only, parent d60cabc. v1.1 prospective clock: human sessions starting at or after 2026-12-14 12:00 ET (17:00Z).

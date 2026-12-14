@@ -6,7 +6,7 @@
 | Lab policy | **`cpu-lab v2`** (was `cpu-lab`, now called v1); decisions carry `policy_json.lab_tracking = "v2"` and `lab_policy_version = "cpu-lab v2"` |
 | Date | **December 14, 2026** (America/New_York) |
 | Approved by | Aidan Fernandes, 2026-12-14 11:05 ET: fix the audit's experiment-tracking defects 1–7, version the policy and protocol if selection or stopping changes |
-| Prospective cutoff | **LAB_V12_EFFECTIVE_UTC = 2026-12-14T17:00:00+00:00** (2026-12-14 12:00 ET, deployment). The v1.2 lab sequence = cpu-lab games after it whose decisions carry `lab_tracking = "v2"` |
+| Prospective cutoff | **LAB_V12_EFFECTIVE_UTC = 2026-12-14T17:00:00+00:00** (2026-12-14 12:00 ET, fixed at the amendment commit). The v1.2 lab sequence = cpu-lab games after it whose decisions carry `lab_tracking = "v2"`. Only the v2 code writes that tag, so lab games played on an older commit never count |
 | Code | `cfb_coach/cfb_bayes/lab_tracking.py`, `BayesSidecar(lab_tracking="v2")` (default; `"v1"` = legacy, kept for reproduction) |
 | Audit | `docs/cfb27_cpu_lab_experiment_audit.md` (unchanged) |
 
@@ -67,3 +67,7 @@ v1/v2 rebuilding identical items, the unchanged STOP numbers and policy constant
 Unit tests: genuine restart merged, back-to-back games distinct, empty sessions neither games nor bridges, explicit
 final splits, `final_source` written by Game over. On the 2026-12-13 laptop snapshot the v1.1 groupings match the v1.1
 report. Lab progress game counts use `dm.load(path, reconcile="v1.1")`.
+
+## 6. Commit
+
+Amendment commit: d4761cda472adfefab9ffd69ac2f471df1040624 (2026-12-14 11:46 ET) on ml/lions-civil-scheme-only, parent d60cabc. v1.2 lab clock: cpu-lab games after 2026-12-14 12:00 ET (17:00Z) logged with `lab_tracking = "v2"`.
