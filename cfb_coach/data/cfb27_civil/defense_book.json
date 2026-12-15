@@ -1,0 +1,795 @@
+{
+ "schema_version": "cfb27_civil_defense_book.v1",
+ "book_id": "cfb27_425_zone_pressure_v1",
+ "book_label": "4-2-5 Zone Pressure (4-2-5 3 High + 4-2-5 Even match coverages)",
+ "game": "cfb27",
+ "owner_instruction": "Defense calls ONLY from 4-2-5 Zone Pressure: the 4-2-5 3 High calls + the match coverages in 4-2-5 Even incl Cover 2 Match. No 6-1 in this book: the run check is the 3 High Run Defense card. Every call is shown with its adjustments.",
+ "source": "Aidan's defense PDF (Civil.GG 4-2-5 3 High + College Match Guide), transcribed",
+ "excluded": {
+  "cfb_even61_run_check_c4": "4-3 Even 6-1 is not in 4-2-5 Zone Pressure",
+  "madden_nickel_stock": "Madden nickel stock calls are not match calls and not in the CFB PDF"
+ },
+ "six_one_note": "The Run Defense card says to check into 6-1 Cover 4 Quarters against a serious runner; 4-2-5 Zone Pressure has no 6-1, so the coach stays in 3 High Run D.",
+ "gaps": [
+  "Which formation hosts the match coverages in CFB is not stated in the PDF (match guide cards name only the coverage). Madden used Nickel 2-4 Wide; CFB Nickel Wide (4-2-5 Shell) has 5 of 6 (no Cover 2 Match; Cover 9 only as 'Cover 9 Show 2'); 4-2-5 Even (Zone Pressure) has all 6 but that book has no 6-1 and no Nickel Wide.",
+  "Only one tab per group is captured: missing Quarters vs Bunch Str / 2x2 / Trips / 5th (truncated 'Quarters vs E…'), Palms vs Trips, C3 Match vs 2x2 / Trips, C6 vs 2x2 / Trips, C9 vs Trips / Bunch, Advanced Plays 5 WR Tight / Tight Doubles / 4 Strong Trips / Match Seminar + 3 hidden, and the 3 High 'Update Intro' tab. Setup for those = null; Aidan should screenshot them.",
+  "'6-1' in the Run Defense note: assumed to mean audible to 4-3 Even 6-1 (formation exists in 4-2-5 Shell/Man Pressure). Not stated explicitly.",
+  "3 High macro contents: only the [MACRO]-tagged steps are known. Whether '3 High Blitz Left/Right' is the same macro for Hot Blitz 3 and LB Blitz 0 is unclear (different tagged steps).",
+  "Tampa 2 card step 2 has an unbalanced quote: 'Select 3 Pirate Stunt Left\" or El Paso 4 Man or Texas 4 Man Stunt' (transcribed as shown).",
+  "No card states what each call beats, except the situational tabs (Run Defense, RPO Defense, QB RPO Defense) and stunt guidance (Texas 4 Man inside runs / El Paso 4 Man outside runs; Texas 4 Man pressure / no stunt contain / Left Texas 2 Man middle ground). 'beats' left null.",
+  "No red zone, goal line, prevent, 3rd-and-long or 2-minute calls in the PDF.",
+  "Madden suggested-user/macros/situation tabs for 6-1 and nickel are Madden-specific; CFB user assignments must come from the PDF only.",
+  "CFB 27 playbook play lists come from third-party sites (dynastydecoded, cfblabs, 818madden, collegefootball.gg, cfb.fan), not EA; cfb.fan blocked direct fetch (403/JS challenge). Verify in game.",
+  "Whether CFB 27's custom playbook editor lets one book pull 4-2-5 Even from Zone Pressure and Nickel Wide/6-1 from Shell is not verified."
+ ],
+ "calls": [
+  {
+   "call_id": "h3_base_c1_3dbl_cloud",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "3 Double Cloud",
+   "macros": [
+    "3 High DBL Cloud"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Pinch DL [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Select \"3 Pirate Stunt Left\" [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Curl Flat Left Outside Corner [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Curl Flat Right Outside Corner [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Contain [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    }
+   ],
+   "user": null,
+   "situation": "base coverage",
+   "is_blitz": false,
+   "source": "PDF p1_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_base_blitz1_hot3",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "Hot Blitz 3",
+   "macros": [
+    "3 High Blitz Left",
+    "3 High Blitz Right"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Shift DL Left or Right [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Curl Flat Opposite Side DE [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "User Opposite Side LB",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Curl Flat same side Outside Corner (Optional)",
+     "macro_marked": false,
+     "optional": true
+    },
+    {
+     "guide_text": "Outside Third same side Safety (Optional)",
+     "macro_marked": false,
+     "optional": true
+    },
+    {
+     "guide_text": "Contain [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Note: We have a \"Left\" Macro for this and a \"Right\" Macro for this",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": "User Opposite Side LB",
+   "situation": "base blitz",
+   "is_blitz": true,
+   "source": "PDF p1_bot",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_base_c2_3dbl_sky",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "3 Double Sky",
+   "macros": [
+    "3 High C3 / C4"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Pinch DL [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Select \"3 Pirate Stunt Left\" or \"Texas 4 Man\" or \"El Paso 4 Man\" [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Hook Curl 1 Quarter Flat (Optional)",
+     "macro_marked": false,
+     "optional": true
+    },
+    {
+     "guide_text": "Contain [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    }
+   ],
+   "user": null,
+   "situation": "base coverage",
+   "is_blitz": false,
+   "source": "PDF p2_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_run_d",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "(your base coverage)",
+   "macros": [
+    "3 High Run D"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Set Up your Base Coverage Per Usual",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Texas 4 Man for Inside Runs or El Paso 4 Man for Outside Runs",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Note: Against a serious runner, don't be afraid to check into \"6-1\" and call Cover 4 Quarters. Spread DL & call one of the 2 Stunts.",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": null,
+   "situation": "run defense (any base coverage)",
+   "is_blitz": false,
+   "source": "PDF p2_bot",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_upd_3dbl_cloud_base",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "3 Double Cloud",
+   "macros": [],
+   "adjustments": [
+    {
+     "guide_text": "Call 3 Double Cloud",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Pick a Stunt - I like Texas 4 Man for pressure, no Stunt to keep them in the pocket, or Left Texas 2 Man for a middle ground",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Contain (Optional)",
+     "macro_marked": false,
+     "optional": true
+    },
+    {
+     "guide_text": "Man up the Linebacker on the Trips side to the Slot WR, to stop Seam Streaks (Optional)",
+     "macro_marked": false,
+     "optional": true
+    }
+   ],
+   "user": null,
+   "situation": "base defense",
+   "is_blitz": false,
+   "source": "PDF p3_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_upd_cover3_match",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "Cover 3 Match",
+   "macros": [],
+   "adjustments": [
+    {
+     "guide_text": "Call Cover 3 Match",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Pick a Stunt - I like Texas 4 Man for pressure, no Stunt to keep them in the pocket, or Left Texas 2 Man for a middle ground",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "User the Yellow on the Weak Passing Strength Side",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Look to take any in breaking route from your side of the field, and swap off on crossing routes, as seen in the video, between the other Yellow Zone",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": "User the Yellow on the Weak Passing Strength Side",
+   "situation": "base coverage (match)",
+   "is_blitz": false,
+   "source": "PDF p3_bot",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_upd_rpo_d",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "3 Double Cloud",
+   "macros": [],
+   "adjustments": [
+    {
+     "guide_text": "Call 3 Double Cloud",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Texas 4 Man Stunt",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "User the Linebacker on the RPO Passing Side, and User the Pass option",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": "User the Linebacker on the RPO Passing Side, and User the Pass option",
+   "situation": "vs RPO",
+   "is_blitz": false,
+   "source": "PDF p4_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_upd_qb_rpo_d",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "3 Double Cloud",
+   "macros": [],
+   "adjustments": [
+    {
+     "guide_text": "Call 3 Double Cloud",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Contain",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "User the Linebacker on the Passing Side of the RPO",
+     "macro_marked": false,
+     "optional": false
+    },
+    {
+     "guide_text": "Move the other Linebacker about 9 yards off the Line of Scrimmage, directly over the Center, and put him in a QB Spy",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": "User the Linebacker on the Passing Side of the RPO",
+   "situation": "vs QB-run RPO",
+   "is_blitz": false,
+   "source": "PDF p4_bot",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_base_c3_cover4_quarters",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "Cover 4 Quarters",
+   "macros": [
+    "3 High C3 / C4"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Pinch DL [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Select \"3 Pirate Stunt Left\" [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Contain [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    }
+   ],
+   "user": null,
+   "situation": "base coverage",
+   "is_blitz": false,
+   "source": "PDF p5_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_base_c4_tampa2",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "Tampa 2",
+   "macros": [
+    "3 High C3 / C4"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Pinch DL [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Select 3 Pirate Stunt Left\" or El Paso 4 Man or Texas 4 Man Stunt [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Shade Coverage Underneath (Optional)",
+     "macro_marked": false,
+     "optional": true
+    },
+    {
+     "guide_text": "Change Hook Curl Zone Drops To 5 (Optional)",
+     "macro_marked": false,
+     "optional": true
+    }
+   ],
+   "user": null,
+   "situation": "base coverage",
+   "is_blitz": false,
+   "source": "PDF p5_bot",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "h3_adv_blitz2_lb_blitz0",
+   "group": "3_high",
+   "formation": "4-2-5 3 High",
+   "play": "LB Blitz 0",
+   "macros": [
+    "3 High Blitz Left",
+    "3 High Blitz Right"
+   ],
+   "adjustments": [
+    {
+     "guide_text": "Shift DL Left or Right [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Curl Flat Opposite Side DE [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Shade Coverage Inside [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Route Commit Inside [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Contain [MACRO]",
+     "macro_marked": true,
+     "optional": false
+    },
+    {
+     "guide_text": "Note: We have a \"Left\" Macro for this and a \"Right\" Macro for this",
+     "macro_marked": false,
+     "optional": false
+    }
+   ],
+   "user": null,
+   "situation": "advanced blitz (Cover 0)",
+   "is_blitz": true,
+   "source": "PDF p6_top",
+   "adjustments_by_look": [],
+   "madden_fallback_by_look": [],
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_quarters",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 4 Quarters",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs Bunch",
+     "source": "PDF p6_bot (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Backside Safety"
+      },
+      {
+       "guide_text": "Look to Poach any route coming from the Bunch side, like a Crosser"
+      },
+      {
+       "guide_text": "If all the Bunch WRs go Vertical, you have to take inside WR as seen in video"
+      },
+      {
+       "guide_text": "Note: Palms will play the same vs Bunch"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "trips",
+     "user": "Backside safety",
+     "checks": [
+      "Quarters on trips side",
+      "Solo on backside"
+     ]
+    },
+    {
+     "look": "bunch",
+     "user": "Weak-side safety",
+     "checks": [
+      "Box on bunch",
+      "Solo on backside"
+     ]
+    },
+    {
+     "look": "5wr_tight",
+     "user": "Weak-side safety",
+     "checks": [
+      "Box"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [
+    "Zone It (Madden optional macro; CFB 27 quarters check menu has Box / Bingo / Zone It per cfbbible.com)"
+   ],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_palms",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 4 Palms",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs 2x2",
+     "source": "PDF p7_top (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Quarter Flat opposite HB"
+      },
+      {
+       "guide_text": "If inside WR on your side goes to the Flat, take him"
+      },
+      {
+       "guide_text": "If not, look to Lurk elsewhere"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "2x2",
+     "user": "Short-side safety",
+     "checks": [
+      "Default / two-read"
+     ]
+    },
+    {
+     "look": "stacks",
+     "user": "Safety opposite the stack",
+     "checks": [
+      "Palms"
+     ]
+    },
+    {
+     "look": "4x1",
+     "user": "Backside safety",
+     "checks": [
+      "Solo on backside",
+      "If halfback in box: Box plus hook defender on halfback",
+      "If halfback releases out: two-read on #1/#2, nickel on #3, hook on #4"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [
+    "Zone It (Madden optional macro; CFB 27 quarters check menu has Box / Bingo / Zone It per cfbbible.com)"
+   ],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_cover3",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 3 Match",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs Bunch",
+     "source": "PDF p7_bot (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Vert Hook on backside"
+      },
+      {
+       "guide_text": "Take the first thing that threatens your zone"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "trips",
+     "user": "Hook Curl",
+     "checks": [
+      "Skinny MEG"
+     ]
+    },
+    {
+     "look": "bunch",
+     "user": "Hook Curl",
+     "checks": [
+      "Skinny MEG"
+     ]
+    },
+    {
+     "look": "stacks",
+     "user": "Hook Curl",
+     "checks": [
+      "Default"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_cover6",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 6",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs Bunch",
+     "source": "PDF p8_top (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Vert Hook"
+      },
+      {
+       "guide_text": "Look to take the first In-Breaking route or HB Vertical"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "trips",
+     "user": "Backside safety",
+     "checks": [
+      "Stubbie"
+     ]
+    },
+    {
+     "look": "bunch",
+     "user": "Weak-side safety",
+     "checks": [
+      "Box"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_cover9_show2",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 9",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs 2x2",
+     "source": "PDF p8_bot (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Quarter Flat defender and look to take the Flat as shown in video"
+      },
+      {
+       "guide_text": "If HB is consistently on a Flat or Out-Breaking route, User 3 Rec Hook, who will be the free player"
+      }
+     ]
+    },
+    {
+     "look": "vs Doubles Flex Y Off Close",
+     "source": "PDF p9_bot (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Quarter Flat and read HB"
+      },
+      {
+       "guide_text": "If he runs a Streak, User it"
+      },
+      {
+       "guide_text": "If he runs to the Flat, look to switch off and take away another route as seen in video"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "trips",
+     "user": "Weak-side safety",
+     "checks": [
+      "Stubbie"
+     ]
+    },
+    {
+     "look": "bunch",
+     "user": "Weak-side safety",
+     "checks": [
+      "Box"
+     ]
+    },
+    {
+     "look": "3_plus_2_uncertain",
+     "user": "Weak-side safety on two-receiver side",
+     "checks": [
+      "Box"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  },
+  {
+   "call_id": "cfb_match_cover2",
+   "group": "match_4_2_5_even",
+   "formation": "4-2-5 Even",
+   "play": "Cover 2 Match",
+   "macros": [],
+   "adjustments": [],
+   "adjustments_by_look": [
+    {
+     "look": "vs all formations",
+     "source": "PDF p9_top (CFB guide)",
+     "adjustments": [
+      {
+       "guide_text": "User Weak Side Deep Half to let your underneath zones Match"
+      }
+     ]
+    }
+   ],
+   "madden_fallback_by_look": [
+    {
+     "look": "2x2",
+     "user": "Short-side deep-half safety",
+     "checks": [
+      "Default"
+     ]
+    },
+    {
+     "look": "stacks",
+     "user": "Short-side deep-half safety",
+     "checks": [
+      "Default"
+     ]
+    },
+    {
+     "look": "5wr_tight",
+     "user": "Short-side deep-half safety",
+     "checks": [
+      "Default"
+     ]
+    },
+    {
+     "look": "bunch",
+     "user": "Short-side deep-half safety",
+     "checks": [
+      "Default"
+     ]
+    }
+   ],
+   "madden_fallback_label": "Madden match-guide rule — NOT in the CFB PDF, unverified in CFB 27",
+   "optional_checks": [],
+   "user": null,
+   "situation": "match coverage",
+   "is_blitz": false,
+   "source": "PDF match guide + Madden code catalog.py APPROVED_CALL_IDS / dataset user_assignment_rules",
+   "name_verified": false
+  }
+ ]
+}

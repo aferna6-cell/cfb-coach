@@ -240,7 +240,13 @@ def classify(sit: object) -> ScoreContext | None:
     late = bool(getattr(sit, "two_minute", False)) or (q is not None and q >= 4)
     blowout_up = margin >= 14
     blowout_down = margin <= -14
-    if not late and not blowout_up and not blowout_down:
+    extras = getattr(sit, "extras", None)
+    # CFB 27 civil only (t550u): the lead lean (prevent / protect) waits for Q4 or the two-minute drill, so a
+    # 14-point Q2 lead is not called "prevent". Madden never sets the flag and keeps its rule unchanged.
+    late_only = bool(extras.get("lead_lean_late_only")) if isinstance(extras, dict) else False
+    if late_only and blowout_up and not late:
+        phase, strength = "neutral", 0.0
+    elif not late and not blowout_up and not blowout_down:
         phase, strength = "neutral", 0.0
     elif blowout_up:
         phase, strength = "prevent", (1.0 if late else 0.7)
