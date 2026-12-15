@@ -1,0 +1,1015 @@
+{
+ "scheme_id": "CFB27-DEF2-NWT",
+ "catalog_version": "1.0",
+ "label": "CFB27-DEF2-NWT v1.0",
+ "status": "approved by Aidan as written (2026-12-15); available for live use behind the launcher flag",
+ "source_pdf_sha256": "00e09fcaf12f6e098ce7e6fc324fa48a35073caa0d89ca261d37de131172b7d6",
+ "controller": "Xbox",
+ "formations": [
+  "Nickel Wide",
+  "3-4 Tite"
+ ],
+ "macros": [
+  "Base Stunt",
+  "C3 Cloud Left",
+  "C3 Cloud Right",
+  "Cover 2 Match",
+  "34 Base"
+ ],
+ "packages": [
+  {
+   "package_id": "NW-01",
+   "formation": "Nickel Wide",
+   "name": "Cover 4 Palms base coverage (+ stunt rules)",
+   "setup_ids": [
+    "nw.c4palms_base"
+   ]
+  },
+  {
+   "package_id": "NW-02",
+   "formation": "Nickel Wide",
+   "name": "Base Blitz",
+   "setup_ids": [
+    "nw.base_blitz"
+   ]
+  },
+  {
+   "package_id": "NW-03",
+   "formation": "Nickel Wide",
+   "name": "Cover 3 Cloud base",
+   "setup_ids": [
+    "nw.c3cloud_base"
+   ]
+  },
+  {
+   "package_id": "NW-04",
+   "formation": "Nickel Wide",
+   "name": "Cover 2 Match (compressed sets)",
+   "setup_ids": [
+    "nw.c2match"
+   ]
+  },
+  {
+   "package_id": "NW-05",
+   "formation": "Nickel Wide",
+   "name": "Heavy Run Defense",
+   "setup_ids": [
+    "nw.heavy_run"
+   ]
+  },
+  {
+   "package_id": "NW-06",
+   "formation": "Nickel Wide",
+   "name": "Shotgun Running",
+   "setup_ids": [
+    "nw.gun_run"
+   ]
+  },
+  {
+   "package_id": "NW-07",
+   "formation": "Nickel Wide",
+   "name": "5 Wide",
+   "setup_ids": [
+    "nw.five_wide"
+   ]
+  },
+  {
+   "package_id": "NW-08",
+   "formation": "Nickel Wide",
+   "name": "Red Zone",
+   "setup_ids": [
+    "nw.redzone"
+   ]
+  },
+  {
+   "package_id": "T34-09",
+   "formation": "3-4 Tite",
+   "name": "Base Blitz",
+   "setup_ids": [
+    "t34.base_blitz"
+   ]
+  },
+  {
+   "package_id": "T34-10",
+   "formation": "3-4 Tite",
+   "name": "Base Coverage 1",
+   "setup_ids": [
+    "t34.base_cov1"
+   ]
+  },
+  {
+   "package_id": "T34-11",
+   "formation": "3-4 Tite",
+   "name": "Cover 3 Cloud",
+   "setup_ids": [
+    "t34.c3cloud"
+   ]
+  },
+  {
+   "package_id": "T34-12",
+   "formation": "3-4 Tite",
+   "name": "Shotgun Run Defense",
+   "setup_ids": [
+    "t34.gun_run"
+   ]
+  },
+  {
+   "package_id": "T34-13",
+   "formation": "3-4 Tite",
+   "name": "Under Center Run Defense",
+   "setup_ids": [
+    "t34.uc_run"
+   ]
+  },
+  {
+   "package_id": "T34-14",
+   "formation": "3-4 Tite",
+   "name": "Advanced Blitz 1",
+   "setup_ids": [
+    "t34.adv_blitz1"
+   ]
+  },
+  {
+   "package_id": "T34-15",
+   "formation": "3-4 Tite",
+   "name": "Advanced Blitz 2",
+   "setup_ids": [
+    "t34.adv_blitz2"
+   ]
+  },
+  {
+   "package_id": "T34-16",
+   "formation": "3-4 Tite",
+   "name": "Advanced Coverage",
+   "setup_ids": [
+    "t34.adv_cov"
+   ]
+  },
+  {
+   "package_id": "T34-17",
+   "formation": "3-4 Tite",
+   "name": "RPO Counters, Option 1",
+   "setup_ids": [
+    "t34.rpo1"
+   ]
+  },
+  {
+   "package_id": "T34-18",
+   "formation": "3-4 Tite",
+   "name": "Red Zone, inside the 10",
+   "setup_ids": [
+    "t34.rz10"
+   ]
+  },
+  {
+   "package_id": "T34-19",
+   "formation": "3-4 Tite",
+   "name": "Red Zone, between the 11 and 20",
+   "setup_ids": [
+    "t34.base_cov1"
+   ]
+  }
+ ],
+ "setups": [
+  {
+   "setup_id": "nw.c4palms_base",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-01"
+   ],
+   "play": "Cover 4 Palms",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 1,
+     "line": 3,
+     "quote": "Cover 4 palms we will call with a stunt. Start with texas 4 man best for generating pressure a"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "Base Stunt"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "stunt",
+     "text": "Texas 4 Man"
+    },
+    {
+     "k": "if",
+     "if": "2x2",
+     "text": "User: quarter flat opposite RB",
+     "group": "palms_user",
+     "keys": [
+      "two_by_two"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "3x1",
+     "text": "User: safety on solo side",
+     "group": "palms_user",
+     "keys": [
+      "three_by_one"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "4 strong",
+     "text": "User: quarter flat on solo-receiver side",
+     "group": "palms_user",
+     "keys": [
+      "four_strong"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "QB rolling out",
+     "text": "Texas 2 Man to QB off hand",
+     "group": "roll",
+     "keys": [
+      "rollout"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "long down / QB rolling out a lot",
+     "text": "Pirate to QB off hand",
+     "group": "roll",
+     "keys": [
+      "rollout"
+     ],
+     "supersedes_user": false
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.base_blitz",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-02"
+   ],
+   "play": "Tampa 2 Contain",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 1,
+     "line": 14,
+     "quote": "Base blitz:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "C3 Cloud Left",
+      "C3 Cloud Right"
+     ],
+     "pick_by": "slot"
+    },
+    {
+     "k": "adj",
+     "label": "Blitz LB opposite slot corner",
+     "buttons": "Y → LB → RS Down"
+    },
+    {
+     "k": "if",
+     "if": "slot corner left",
+     "text": "Macro: C3 Cloud Left",
+     "group": "slot",
+     "keys": [
+      "slot_left"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "slot corner right",
+     "text": "Macro: C3 Cloud Right",
+     "group": "slot",
+     "keys": [
+      "slot_right"
+     ],
+     "supersedes_user": false
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.c3cloud_base",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-03"
+   ],
+   "play": "Tampa 2 Contain",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 1,
+     "line": 19,
+     "quote": "Cover 3 cloud base:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "C3 Cloud Left",
+      "C3 Cloud Right"
+     ],
+     "pick_by": "slot"
+    },
+    {
+     "k": "stunt",
+     "text": "Texas 4 Man (or any stunt)"
+    },
+    {
+     "k": "if",
+     "if": "slot corner left",
+     "text": "Macro: C3 Cloud Left",
+     "group": "slot",
+     "keys": [
+      "slot_left"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "slot corner right",
+     "text": "Macro: C3 Cloud Right",
+     "group": "slot",
+     "keys": [
+      "slot_right"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "QB rolling out",
+     "text": "Texas 2 Man to QB off hand",
+     "group": "roll",
+     "keys": [
+      "rollout"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "long down / QB rolling out a lot",
+     "text": "Pirate to QB off hand",
+     "group": "roll",
+     "keys": [
+      "rollout"
+     ],
+     "supersedes_user": false
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.c2match",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-04"
+   ],
+   "play": "Cover 6",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 1,
+     "line": 22,
+     "quote": "Cover 2 match:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "Cover 2 Match"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "if",
+     "if": "getting beat vertically",
+     "text": "Conservative: hold LT → D-pad Up",
+     "group": null,
+     "keys": [],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "weakside safety"
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.heavy_run",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-05"
+   ],
+   "play": "Cover 4 Palms",
+   "macro_in_pdf": false,
+   "pdf_source": [
+    {
+     "page": 2,
+     "line": 31,
+     "quote": "Heavy run Defense I formation etc;"
+    }
+   ],
+   "lines": [
+    {
+     "k": "stunt",
+     "text": "Texas 4 Man"
+    },
+    {
+     "k": "adj",
+     "label": "Press DBs",
+     "buttons": "hold LT → LS Down"
+    },
+    {
+     "k": "if",
+     "if": "QB draw / RPO runs",
+     "text": "Move strong-side SB to sideline, then blitz him: Y → SB → RS Down",
+     "group": null,
+     "keys": [],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "weakside safety"
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.gun_run",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-06"
+   ],
+   "play": "Cover 4 Palms",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 2,
+     "line": 36,
+     "quote": "Shotgun Running:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "Base Stunt"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "stunt",
+     "text": "Texas 4 Man"
+    },
+    {
+     "k": "if",
+     "if": "2x2",
+     "text": "User: quarter flat opposite RB",
+     "group": "palms_user",
+     "keys": [
+      "two_by_two"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "3x1",
+     "text": "User: safety on solo side",
+     "group": "palms_user",
+     "keys": [
+      "three_by_one"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "4 strong",
+     "text": "User: quarter flat on solo-receiver side",
+     "group": "palms_user",
+     "keys": [
+      "four_strong"
+     ],
+     "supersedes_user": false
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.five_wide",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-07"
+   ],
+   "play": "Cover 6",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 2,
+     "line": 39,
+     "quote": "5 wide:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "Cover 2 Match"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Man #3 receiver on TE",
+     "buttons": "Y → LT → A"
+    },
+    {
+     "k": "adj",
+     "label": "Conservative",
+     "buttons": "hold LT → D-pad Up"
+    },
+    {
+     "k": "if",
+     "if": "getting hit underneath",
+     "text": "Soft squats aggressive; User: deep half on 3-wideout side",
+     "group": null,
+     "keys": [],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "deep half on 2-wideout side"
+    }
+   ]
+  },
+  {
+   "setup_id": "nw.redzone",
+   "formation": "Nickel Wide",
+   "package_ids": [
+    "NW-08"
+   ],
+   "play": "Tampa 2 Contain",
+   "macro_in_pdf": false,
+   "pdf_source": [
+    {
+     "page": 2,
+     "line": 46,
+     "quote": "Redzone:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "stunt",
+     "text": "to QB non-dominant hand"
+    },
+    {
+     "k": "adj",
+     "label": "QB contain",
+     "buttons": "RB → LB"
+    },
+    {
+     "k": "adj",
+     "label": "Both safeties inside quarter",
+     "buttons": "Y → S → RS Right"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.base_blitz",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-09"
+   ],
+   "play": "Saw Blitz 0",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 1,
+     "line": 14,
+     "quote": "Base blitz:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Hard flat edge on HB side",
+     "buttons": "Y → edge → LS Left"
+    },
+    {
+     "k": "user",
+     "text": "LB who is manned up"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.base_cov1",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-10",
+    "T34-19"
+   ],
+   "play": "Cover 4 Quarters",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 3,
+     "line": 61,
+     "quote": "Base coverage 1"
+    },
+    {
+     "page": 5,
+     "line": 110,
+     "quote": "Between 11 and 20 call Base coverage 1"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "if",
+     "if": "trips",
+     "text": "User: weakside safety, watch inside",
+     "group": "cov1_user",
+     "keys": [
+      "three_by_one"
+     ],
+     "supersedes_user": true
+    },
+    {
+     "k": "if",
+     "if": "doubles",
+     "text": "User: weakside safety, watch inside wideout; take him if vertical",
+     "group": "cov1_user",
+     "keys": [
+      "two_by_two"
+     ],
+     "supersedes_user": true
+    },
+    {
+     "k": "user",
+     "text": "weakside safety"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.c3cloud",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-11"
+   ],
+   "play": "Tampa 2",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 3,
+     "line": 66,
+     "quote": "Cover 3 cloud:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "C3 Cloud Left",
+      "C3 Cloud Right"
+     ],
+     "pick_by": "strength"
+    },
+    {
+     "k": "adj",
+     "label": "QB contain",
+     "buttons": "RB → LB"
+    },
+    {
+     "k": "if",
+     "if": "strength left",
+     "text": "Macro: C3 Cloud Left",
+     "group": "strength",
+     "keys": [
+      "strength_left"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "strength right",
+     "text": "Macro: C3 Cloud Right",
+     "group": "strength",
+     "keys": [
+      "strength_right"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "linebackers"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.gun_run",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-12"
+   ],
+   "play": "Saw Blitz 0",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 4,
+     "line": 74,
+     "quote": "Shotgun run defense:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Hard flat edge on HB side",
+     "buttons": "Y → edge → LS Left"
+    },
+    {
+     "k": "adj",
+     "label": "Flip play so blitzing LB is opposite HB",
+     "buttons": null
+    },
+    {
+     "k": "if",
+     "if": "RB right",
+     "text": "Slant DL to RB: RS Left → LS Right",
+     "group": "hb",
+     "keys": [
+      "hb_right"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "RB left",
+     "text": "Slant DL to RB",
+     "group": "hb",
+     "keys": [
+      "hb_left"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "LB who is manned up"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.uc_run",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-13"
+   ],
+   "play": "Saw Blitz 0 / Hot Blitz 3",
+   "macro_in_pdf": false,
+   "pdf_source": [
+    {
+     "page": 4,
+     "line": 77,
+     "quote": "Under Center Run Defense:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "adj",
+     "label": "QB contain",
+     "buttons": "RB → LB"
+    },
+    {
+     "k": "if",
+     "if": "blitzing LB from left",
+     "text": "Shift DL left: RS Left → LS Left; Shift LBs right: RS Right → LS Right",
+     "group": "blitz_side",
+     "keys": [
+      "blitz_left"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "if",
+     "if": "blitzing LB from right",
+     "text": "Shift DL right: RS Left → LS Right; Shift LBs left: RS Right → LS Left",
+     "group": "blitz_side",
+     "keys": [
+      "blitz_right"
+     ],
+     "supersedes_user": false
+    },
+    {
+     "k": "user",
+     "text": "weakside safety"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.adv_blitz1",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-14"
+   ],
+   "play": "Trio Sky Zone",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 4,
+     "line": 85,
+     "quote": "Advanced Blitz 1"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "DE opposite blitzing LB: spy or zone",
+     "buttons": "spy = Y → DE → RS Left"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.adv_blitz2",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-15"
+   ],
+   "play": "Saw Blitz 0",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 4,
+     "line": 89,
+     "quote": "Advanced Blitz 2:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "user",
+     "text": "LB not blitzing"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.adv_cov",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-16"
+   ],
+   "play": "Cover 3 Match",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 5,
+     "line": 96,
+     "quote": "Advanced Coverage:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Hard flat inside LB opposite HB",
+     "buttons": "Y → LB → LS Left"
+    },
+    {
+     "k": "user",
+     "text": "other LB"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.rpo1",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-17"
+   ],
+   "play": "Saw Blitz 0",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 5,
+     "line": 101,
+     "quote": "RPO Counters:"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Hard flat edge on HB side",
+     "buttons": "Y → edge → LS Left"
+    },
+    {
+     "k": "adj",
+     "label": "Hard flat drag LB",
+     "buttons": "Y → LB → LS Left"
+    },
+    {
+     "k": "adj",
+     "label": "Drag that hard flat outside the RPO wideout",
+     "buttons": null
+    },
+    {
+     "k": "user",
+     "text": "LB who is manned up"
+    }
+   ]
+  },
+  {
+   "setup_id": "t34.rz10",
+   "formation": "3-4 Tite",
+   "package_ids": [
+    "T34-18"
+   ],
+   "play": "Cover 3 Match",
+   "macro_in_pdf": true,
+   "pdf_source": [
+    {
+     "page": 5,
+     "line": 106,
+     "quote": "Inside 10 turn zone strat to ultra aggressive"
+    }
+   ],
+   "lines": [
+    {
+     "k": "macro",
+     "names": [
+      "34 Base"
+     ],
+     "pick_by": null
+    },
+    {
+     "k": "adj",
+     "label": "Ultra aggressive",
+     "buttons": "hold LT → D-pad Right"
+    },
+    {
+     "k": "adj",
+     "label": "Inside LB mid read",
+     "buttons": "Y → LB → LS Up"
+    },
+    {
+     "k": "user",
+     "text": "take short routes away"
+    }
+   ]
+  }
+ ]
+}

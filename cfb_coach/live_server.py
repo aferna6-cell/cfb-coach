@@ -82,6 +82,10 @@ def _scheme_variation(call: Any) -> dict[str, Any] | None:
     play, then MACRO (name only, never its steps), USER, and the remaining adjustments one per line.
     """
     from cfb_coach.madden.scheme import display as dp
+    p2 = getattr(call, "p2_nwt", None)
+    if isinstance(p2, dict):                      # CFB27-DEF2-NWT card (opt-in --defense-scheme p2-nwt)
+        return {"name": p2.get("setup_id"), "id": p2.get("setup_id"), "label": p2.get("label_short"),
+                "adjustments": list((p2.get("card") or {}).get("lines") or []), "block": p2.get("block") or ""}
     sv = getattr(call, "scheme_variant", None)
     if isinstance(sv, dict) and sv.get("status") == "CALL":
         disp = sv.get("display") or {"macro": None, "user": None,

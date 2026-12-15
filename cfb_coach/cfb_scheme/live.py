@@ -72,7 +72,7 @@ class CivilSchemeSession:
 
     def __init__(self, db: Any, opponent_id: str, *, dynasty: str = "civil", team: str | None = None,
                  cpu_defense: bool = False, defense_on: bool = True, rng: random.Random | None = None,
-                 bayes: Any = None, def_bayes: Any = None):
+                 bayes: Any = None, def_bayes: Any = None, defense_scheme: str | None = None):
         bk.load()   # fail closed on a broken book before the first snap
         self.db = db
         self.opponent_id = opponent_id
@@ -86,6 +86,13 @@ class CivilSchemeSession:
         # Defensive Phase 1: cfb_coach.cfb_def_bayes.shadow.DefBayesSidecar or None. SHADOW ONLY — its hook returns
         # nothing and is never allowed to replace or edit the live defensive call.
         self.def_bayes = def_bayes
+        # Opt-in rules-only Phase 2 defense (CFB27-DEF2-NWT). None (the default) = the 4-2-5 scheme below, unchanged.
+        self.p2: Any = None
+        if defense_scheme == "p2-nwt":
+            from cfb_coach.cfb_def2_nwt.coordinator import P2Coordinator
+            self.p2 = P2Coordinator(db, game_type=self.game_type, opponent_id=opponent_id, dynasty=dynasty, team=team, rng=rng)
+        elif defense_scheme:
+            raise ValueError(f"unknown defense scheme {defense_scheme!r}")
         if db is not None:
             _ensure_tables(db)
 
@@ -101,6 +108,8 @@ class CivilSchemeSession:
             sit.side = "offense"
             note = "defense calls are off this session (--no-civil-defense) — switched to O | "
         kwargs.pop("civil_book", None)
+        if self.p2 is not None and getattr(sit, "side", "offense") == "defense":
+            return self.p2.call(sit)      # logs to cfb27_def2_nwt_snaps only; no 4-2-5 table, sidecar or ravens path is touched
         if isinstance(getattr(sit, "extras", None), dict):
             # t550u: lead lean (prevent / protect) only in Q4 or the two-minute drill on CFB games.
             sit.extras["lead_lean_late_only"] = True
@@ -132,12 +141,17 @@ class CivilSchemeSession:
 
     def record_defense_execution(self, **kw: Any) -> dict[str, Any] | None:
         """Defensive Phase 1: per-snap defensive execution evidence -> the defensive shadow sidecar (no-op when off)."""
+        if self.p2 is not None and kw.get("shown_call_id") is None:
+            return self.p2.record_execution(**kw)   # Phase 2 calls carry no 4-2-5 call id
         if self.def_bayes is None:
             return None
         return self.def_bayes.mark_execution(**kw)
 
     @staticmethod
     def resolve_setup(setup_id: str) -> tuple[str, str] | None:
+        if str(setup_id).startswith("p2d."):
+            from cfb_coach.cfb_def2_nwt.coordinator import P2Coordinator
+            return P2Coordinator.resolve_setup(setup_id)
         from cfb_coach.cfb_bayes import kb as kbm
         s = kbm.load().get(setup_id)
         if s is not None:
@@ -151,6 +165,9 @@ class CivilSchemeSession:
     def defense_override_options(call: Any) -> list[dict[str, str]]:
         """'Ran different' picker on DEFENSE: the 17 approved 4-2-5 calls (shown call first). Macro name only, as on
         the live card; nothing else about the call or its adjustments changes."""
+        if getattr(call, "p2_nwt", None):
+            from cfb_coach.cfb_def2_nwt.coordinator import P2Coordinator
+            return P2Coordinator.override_options(call)
         rd = getattr(call, "ravens_defense", None) or {}
         shown = (rd.get("candidate") or {}).get("call_id")
         calls = list(bk.load().defense)

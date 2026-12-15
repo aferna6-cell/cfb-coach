@@ -104,6 +104,17 @@ def make_def_bayes_sidecar(args: argparse.Namespace, db: Any, oid: str, *, defen
         return None
 
 
+def resolve_defense_scheme(requested: str | None, cpu: bool) -> tuple[str | None, str]:
+    """(scheme passed to CivilSchemeSession or None for the 4-2-5 scheme, how it was chosen)."""
+    if requested == "425":
+        return None, "--defense-scheme 425 (rollback)"
+    if requested == "p2-nwt":
+        return "p2-nwt", "--defense-scheme p2-nwt"
+    if cpu:
+        return None, "CPU game default (unchanged)"
+    return "p2-nwt", "default for human games"
+
+
 def cmd_play_civil(args: argparse.Namespace) -> int:
     from cfb_coach.cli import _call_db
     from cfb_coach.game_score import absorb_and_stamp, context_from_args, interpret_live_command, sit_prompt
@@ -126,23 +137,43 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
     cpu = oid == CPU_OPPONENT
     defense_on = not getattr(args, "no_civil_defense", False)
     bayes = make_bayes_sidecar(args, db, oid, team=team)
+    requested = getattr(args, "defense_scheme", None)
+    if requested == "p2-nwt" and getattr(args, "bayes_policy", "shadow") == "cpu-lab":
+        raise SystemExit("--defense-scheme p2-nwt is not allowed with --bayes-policy cpu-lab (CPU lab v2 stays offense-only)")
+    # Default: p2-nwt for human opponents, the unchanged 4-2-5 scheme for CPU. "425" = explicit rollback to the 4-2-5 scheme.
+    defense_scheme, scheme_src = resolve_defense_scheme(requested, cpu)
     session = CivilSchemeSession(db, oid, dynasty=cfg["dynasty_id"], team=team,
                                  cpu_defense=bool(getattr(args, "cpu_defense", False)), defense_on=defense_on,
-                                 bayes=bayes)
-    session.def_bayes = make_def_bayes_sidecar(args, db, oid, defense_on=session.defense_on)
+                                 bayes=bayes, defense_scheme=defense_scheme)
+    # the 4-2-5 shadow sidecar models the 4-2-5 scheme only; it is not started for the opt-in Phase 2 defense
+    session.def_bayes = (None if session.p2 is not None
+                         else make_def_bayes_sidecar(args, db, oid, defense_on=session.defense_on))
     offense_only = not session.defense_on
+    defense_tag = "OFF" if offense_only else ("DEF2-NWT (Nickel Wide + 3-4 Tite)" if session.p2 is not None else "4-2-5 Zone Pressure")
     print(f"LIVE PLAY — CFB 27 civil dynasty — {team} vs {raw_opp.strip()} [{oid}]  (db: {db.path})")
     print(f"Team: {team} ({team_src}) · game type: {session.game_type} (logged separately per opponent)")
     print(bk.banner_line(books, _commit()))
     print(bayes.banner() if bayes is not None else bayes_off_line(args))
-    print(session.def_bayes.banner() if session.def_bayes is not None else def_bayes_off_line(args, session.defense_on))
+    if session.p2 is not None and session.defense_on:
+        print("DEF BAYES ENGINE: not used with the p2-nwt defense (4-2-5 shadow model only; P2 snaps log to cfb27_def2_nwt_snaps)")
+    else:
+        print(session.def_bayes.banner() if session.def_bayes is not None else def_bayes_off_line(args, session.defense_on))
     print("OFFENSE CONTROLLER: CIVIL_SCHEME_ONLY (Madden civil coordinator — run-pass mix, sibling mix, "
           "trailing-late, coverage beater — on the CFB 27 custom offense book)")
-    print("DEFENSE CONTROLLER: " + ("OFF" if not session.defense_on else
-          "RAVENS_DEFENSE_ML path (Madden --ravens-defense coordinator, untrained prior-only) on 4-2-5 Zone Pressure"))
+    if session.p2 is not None and session.defense_on:
+        from cfb_coach import cfb_def2_nwt
+        print("DEFENSE SCHEME: p2-nwt — " + cfb_def2_nwt.LABEL + f" ({scheme_src}); roll back with --defense-scheme 425")
+        print("DEFENSE CONTROLLER: " + cfb_def2_nwt.LABEL + " — Nickel Wide + 3-4 Tite, catalog v1.0")
+    else:
+        print("DEFENSE SCHEME: " + ("OFF" if not session.defense_on else f"4-2-5 Zone Pressure, 17 calls ({scheme_src})"))
+        print("DEFENSE CONTROLLER: " + ("OFF" if not session.defense_on else
+              "RAVENS_DEFENSE_ML path (Madden --ravens-defense coordinator, untrained prior-only) on 4-2-5 Zone Pressure"))
     if offense_only:
         why = "CPU game — add --cpu-defense for defensive calls" if cpu else "--no-civil-defense"
         print(f"DEFENSE: OFF ({why}) — offense-only coaching")
+    elif session.p2 is not None:
+        print("DEFENSE: ON — CFB27-DEF2-NWT (Nickel Wide + 3-4 Tite, rules-based). Prefix 'd ' for defense; "
+              "optional looks: 2x2 | trips | 4x1 | empty | bunch | rpo | qb run | i-form | slot left/right | hb left/right")
     else:
         print("DEFENSE: ON — 4-2-5 Zone Pressure only, every call with its adjustments. Prefix 'd ' for defense.")
         print("  Add the look on the sit line for the right card: bunch | trips | 2x2 | empty | rpo | qb run")
@@ -157,7 +188,7 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
         absorb_and_stamp(sit, live_ctx)
         print(format_heard(sit))
         call = session(sit)
-        if not getattr(call, "ravens_defense", None):
+        if not getattr(call, "ravens_defense", None) and not getattr(call, "p2_nwt", None):
             print(call.headline())
         print(call.format())
         db.close()
@@ -172,7 +203,7 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
             db=db, opponent_id=oid, make_call=session, parse_situation=parse_situation,
             learn_summary=lambda: _summary(db, oid, session.game_type),
             brand="CFB 27 Dynasty · civil book", play_cmd="cfb-coach play --game cfb27 --civil-scheme-only",
-            dynasty=cfg["dynasty_id"], dynasty_label=f"{team} (civil book) vs {raw_opp.strip()}",
+            dynasty=cfg["dynasty_id"], dynasty_label=f"{team} (civil book) vs {raw_opp.strip()} · defense: {defense_tag}",
             dynasty_source=team_src, cpu_only=offense_only,
             book_info=lambda: book_info(books, cpu=offense_only, team=team), book_apply=None,
             live_score=live_ctx.score, quarter=live_ctx.quarter,
@@ -258,7 +289,7 @@ def cmd_play_civil(args: argparse.Namespace) -> int:
             print(format_heard(sit))
             call = session(sit, last_coverage=last_cov if sit.side == "offense" else None,
                            last_concept=last_concept if sit.side == "defense" else None)
-            if not getattr(call, "ravens_defense", None):   # ravens card already starts with PLAY
+            if not getattr(call, "ravens_defense", None) and not getattr(call, "p2_nwt", None):   # those cards already start with the call
                 print(call.headline())
             print(call.format())
             last_call = call

@@ -493,6 +493,8 @@ def cmd_play(args: argparse.Namespace) -> int:
         return cmd_play_civil(args)
     if getattr(args, "team", None) or getattr(args, "no_civil_defense", False) or getattr(args, "civil_defense", False):
         raise SystemExit("--team / --civil-defense / --no-civil-defense need --civil-scheme-only (CFB 27 civil dynasty)")
+    if getattr(args, "defense_scheme", None):
+        raise SystemExit("--defense-scheme needs --civil-scheme-only (CFB 27 civil dynasty)")
     if not getattr(args, "opponent", None):
         raise SystemExit("play: --opponent / -o is required")
     oid = _require_opponent(args.opponent)
@@ -1142,6 +1144,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="CFB 27 civil dynasty: defensive calls ONLY from 4-2-5 Zone Pressure (3 High + 4-2-5 Even match), each "
              "with its adjustments. On by default vs human opponents; vs CPU also needs --cpu-defense.",
+    )
+    p_play.add_argument(
+        "--defense-scheme",
+        dest="defense_scheme",
+        choices=("p2-nwt", "425"),
+        default=None,
+        help="CFB 27 civil dynasty: which defense calls. Default: p2-nwt (CFB27-DEF2-NWT, Nickel Wide + 3-4 Tite, catalog "
+             "v1.0, rules-based, HEURISTIC) for HUMAN-opponent games; the 4-2-5 Zone Pressure 17-call defense for CPU games "
+             "(unchanged; CPU games stay offense-only unless --cpu-defense). 425 = roll a human game back to the 4-2-5 "
+             "scheme. p2-nwt vs CPU also needs --cpu-defense and is refused with --bayes-policy cpu-lab (lab v2 stays "
+             "offense-only). Picks from down, distance, field position, score and quarter; typed looks only refine the pick.",
     )
     p_play.add_argument(
         "--no-civil-defense",
